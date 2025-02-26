@@ -1,12 +1,12 @@
 # TPS
 
-## UART
+## UART
 
 > Don't forgot: Rx go on Tx and Tx on Rx.
 
 Pins:
 
-Bits | Pin | UART | Function in PINSELx
+Bits | Pin | UART | Function in PINSELx
 -|-|-|-
 1:0 | P0.0 | TX UART3 | 01
 3:2 | P0.1 | RX UART3 | 01
@@ -20,5 +20,3 @@ Bits | Pin | UART | Function in PINSELx
 ## Ultrasonic Captor
 
 When the captor looking you, the right circle is the receiver, and the left part is the transmeter.
-
-
