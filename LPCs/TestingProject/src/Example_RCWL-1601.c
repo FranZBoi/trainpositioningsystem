@@ -8,28 +8,11 @@
 #include "LPC17xx.h"
 #endif
 #include <stdio.h>
-
-#define TICKS_IN_MS (SystemCoreClock/1000/4)
-#define TICKS_IN_US (SystemCoreClock/1000000/4)
-
-#define UNIT_TICKS TICKS_IN_US
-
-
-void delayUS(uint32_t wait) {
-    uint32_t target = LPC_TIM0->TC + wait * UNIT_TICKS;
-
-    while ((int32_t)(LPC_TIM0->TC - target) < 0) { ; }
-}
-
-void delayMS(uint32_t wait) {
-	delayUS(wait * 1000);
-}
+#include "time.h"
 
 int main_rcwl(void) {
 
-	// Enable Timer0
-	LPC_TIM0->TC = 0;
-	LPC_TIM0->TCR = 1;
+	time_init();
 
 	const uint32_t ECHO = (1 << 3);
 	const uint32_t TRIGGER = (1 << 2);
@@ -47,7 +30,7 @@ int main_rcwl(void) {
 	{
 		// Output 10us HIGH on TRIG pin
 		LPC_GPIO0->FIOPIN |= TRIGGER;
-		delayUS(10);
+		delay_us(10);
 		LPC_GPIO0->FIOCLR |= TRIGGER;
 
 		// Wait for a HIGH on ECHO pin
@@ -67,7 +50,7 @@ int main_rcwl(void) {
 
 		printf("Distance = %0.2fcm\n", distance);
 
-		delayMS(1000);
+		delay_ms(1000);
 	}
 
     return 0;

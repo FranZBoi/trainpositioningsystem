@@ -3,7 +3,6 @@
 	<name>TPSLib</name>
 	<comment></comment>
 	<projects>
-		<project>CMSIS_CORE_LPC17xx</project>
 	</projects>
 	<buildSpec>
 		<buildCommand>
