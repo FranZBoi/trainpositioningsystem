@@ -9,8 +9,9 @@
 #endif
 #include "Example_UART.h"
 #include "Example_RCWL-1601.h"
+#include "Example_RCWL-1601-v2.h"
 
-#define MODE 2
+#define MODE 3
 
 
 int main(void) {
@@ -21,6 +22,9 @@ int main(void) {
 		break;
 	case 2:
 		main_rcwl();
+		break;
+	case 3:
+		main_rcwl_v2();
 		break;
 	}
 
