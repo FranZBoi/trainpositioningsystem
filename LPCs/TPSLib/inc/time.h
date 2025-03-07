@@ -13,9 +13,7 @@
 
 #define UNIT_TICKS TICKS_IN_US
 
-void time_init(void);
-
-uint32_t time_current();
+void timer0_init(void);
 
 void delay_us(uint32_t wait);
 

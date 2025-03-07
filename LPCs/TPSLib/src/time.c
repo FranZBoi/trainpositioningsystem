@@ -7,16 +7,6 @@
 #include "LPC17xx.h"
 #include "time.h"
 
-static volatile uint32_t systick_counter = 0;
-
-void SysTick_Handler() {
-	systick_counter += 10;
-}
-
-uint32_t time_current() {
-	return systick_counter;
-}
-
 uint32_t timer0_current() {
 	return LPC_TIM0->TC;
 }
@@ -25,17 +15,15 @@ void timer0_reset() {
 	LPC_TIM0->TC = 0;
 }
 
-void time_init(void) {
-	SysTick_Config(10 * UNIT_TICKS * 4);
-
+void timer0_init(void) {
 	LPC_TIM0->TC = 0;
 	LPC_TIM0->TCR = 1;
 }
 
 void delay_us(uint32_t wait) {
-    uint32_t target = systick_counter + wait;
+    uint32_t target = timer0_current() + wait;
 
-    while ((int32_t)(systick_counter - target) < 0) { __WFI(); }
+    while ((int32_t)(timer0_current() - target) < 0) { ; }
 }
 
 void delay_ms(uint32_t wait) {
