@@ -1,15 +1,3 @@
-/*
- * Copyright 2022 NXP
- * NXP confidential.
- * This software is owned or controlled by NXP and may only be used strictly
- * in accordance with the applicable license terms.  By expressly accepting
- * such terms or by downloading, installing, activating and/or otherwise using
- * the software, you are agreeing that you have read, and that you agree to
- * comply with and are bound by, such license terms.  If you do not agree to
- * be bound by the applicable license terms, then you may not retain, install,
- * activate or otherwise use the software.
- */
-
 #ifdef __USE_CMSIS
 #include "LPC17xx.h"
 #endif
@@ -18,22 +6,24 @@
 
 #include <stdio.h>
 
-// TODO: insert other include files here
-
-// TODO: insert other definitions and declarations here
-
 int main(void) {
 
-    printf("Hello World\n");
+    double table_length = 100, table_width = 100;
+    double center_x = table_length / 2, center_y = table_width / 2;
+    double side = 40;
 
-    // Force the counter to be placed into memory
-    volatile static int i = 0 ;
-    // Enter an infinite loop, just incrementing a counter
-    while(1) {
-        i++ ;
-        // "Dummy" NOP to allow source level single
-        // stepping of tight while() loop
-        __asm volatile ("nop");
-    }
-    return 0 ;
+    Point S1 = {center_x - side/2, center_y - (sqrt(3)/6) * side};
+    Point S2 = {center_x + side/2, center_y - (sqrt(3)/6) * side};
+    double height = (sqrt(3) / 2) * side;
+    Point S3 = {center_x, center_y + height - (sqrt(3)/6) * side};
+
+    double r1 = 23, r2 = 20, r3 = 25;
+
+    Point T = find_intersection(S1, S2, S3, r1, r2, r3);
+
+    printf("Intersection: (%.2f, %.2f)\n", T.x, T.y);
+
+	while (1) { ; }
+
+    return 0;
 }

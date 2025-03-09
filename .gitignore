@@ -214,3 +214,4 @@ Temporary Items
 **/ZephyrRTOS_TAD_logs
 **/Debug
 /.metadata/
+**/venv
