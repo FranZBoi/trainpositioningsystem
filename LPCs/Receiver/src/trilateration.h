@@ -18,8 +18,8 @@ typedef struct {
     double y;
 } Point;
 
-double distance(Point p1, Point p2);
-double objective(const double *point, Point *satellites);
-Point find_intersection(Point S1, Point S2, Point S3, double r1, double r2, double r3);
+double distance(Point *p1, Point *p2);
+double objective(Point *point, Point *satellites);
+Point find_intersection(Point *S1, Point *S2, Point *S3, double r1, double r2, double r3);
 
 #endif /* TRILATERATION_H_ */
