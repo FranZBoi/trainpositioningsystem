@@ -287,10 +287,10 @@ if __name__ == "__main__":
     
     # Démarrage du système
     controller.system_go()
-    time.sleep(1)  # Attente pour s'assurer que le système est prêt
+    #time.sleep(1)  # Attente pour s'assurer que le système est prêt
     
-    # Réglage de la vitesse
-    controller.loco_speed(loco_id, 500)  # Vitesse à 50%
+    # Réglage de la vitesset    
+    #controller.loco_speed(loco_id, 500)  # Vitesse à 50%
     """
     # Allumage des phares (généralement fonction 0)
     controller.loco_function(loco_id, 0, 1)
