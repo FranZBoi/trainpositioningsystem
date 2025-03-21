@@ -1,39 +1,29 @@
-/*
- * Copyright 2022 NXP
- * NXP confidential.
- * This software is owned or controlled by NXP and may only be used strictly
- * in accordance with the applicable license terms.  By expressly accepting
- * such terms or by downloading, installing, activating and/or otherwise using
- * the software, you are agreeing that you have read, and that you agree to
- * comply with and are bound by, such license terms.  If you do not agree to
- * be bound by the applicable license terms, then you may not retain, install,
- * activate or otherwise use the software.
- */
-
 #ifdef __USE_CMSIS
 #include "LPC17xx.h"
 #endif
 
 #include <cr_section_macros.h>
-
 #include <stdio.h>
-
-// TODO: insert other include files here
-
-// TODO: insert other definitions and declarations here
+#include <time.h>
+#include <RCWL.h>
 
 int main(void) {
 
-    printf("Hello World\n");
+	time_init();
 
-    // Force the counter to be placed into memory
-    volatile static int i = 0 ;
-    // Enter an infinite loop, just incrementing a counter
-    while(1) {
-        i++ ;
-        // "Dummy" NOP to allow source level single
-        // stepping of tight while() loop
-        __asm volatile ("nop");
-    }
-    return 0 ;
+	rcwl_instance *sat1 = rcwl_init(3, 2);
+
+	while (1) {
+		rcwl_trigger(sat1);
+
+		rcwl_wait(sat1);
+
+		float distance_sat1 = (0.0343 * sat1->echo_duration / UNIT_TICKS) / 2;
+
+		printf("SAT1: %0.2fcm\n", distance_sat1);
+
+		delay_ms(1000);
+	}
+
+    return 0;
 }
