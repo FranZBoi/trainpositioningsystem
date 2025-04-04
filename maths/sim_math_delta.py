@@ -7,7 +7,6 @@ def distance(p1, p2):
     return np.sqrt((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)
 
 def find_intersection(r1, r2, r3):
-
     # Fonction objectif pour trouver l'intersection
     def objective(point):
         x, y = point
@@ -28,17 +27,19 @@ def find_intersection(r1, r2, r3):
     # Vérifier si la solution est précise
     residual_error = objective(T)
     
-    return T, residual_error
+    # On considère la solution précise si l'erreur est inférieure à un seuil
+    is_precise = residual_error < 5
+    
+    return T, residual_error, is_precise
 
 def plot_triangle_circles(r1, r2, r3):
-    T, error = find_intersection(r1, r2, r3)
+    T, error, is_precise = find_intersection(r1, r2, r3)
     
     # Création de la figure et des axes
     fig, ax = plt.subplots(figsize=(10, 10))  # Figure carrée
 
     ax.set_xlim(0, table_length)
-    ax.set_ylim(0, table_width
-)
+    ax.set_ylim(0, table_width)
     
     # Affichage des points S1, S2, S3
     ax.scatter(*S1, color='red', s=80, label='S1')
@@ -77,6 +78,7 @@ def plot_triangle_circles(r1, r2, r3):
     print(f"Distance T-S2: {d2:.4f} (rayon: {r2})")
     print(f"Distance T-S3: {d3:.4f} (rayon: {r3})")
     print(f"Erreur résiduelle: {error:.10f}")
+    print(f"Solution précise: {is_precise}")
     
     # Ajustements du graphique
     ax.set_aspect('equal')
@@ -94,30 +96,51 @@ def plot_triangle_circles(r1, r2, r3):
     
     return T, is_precise, error
 
-# Plan avec placement des satellites (triangle équilatéral)
-table_length = 100  # Longueur de la table
-table_width = 100  # Largeur de la table
-centre_x, centre_y = table_length / 2, table_width / 2
+# Plan avec placement des satellites avec les coordonnées exactes données
+table_length = 21  # Longueur de la table
+table_width = 21   # Largeur de la table
 
+# Positions exactes des satellites
+S1 = (4, 3)
+S2 = (19, 6.4)
+S3 = (7.2, 16)
 
-# Taille du triangle
-cote = 40  # Distance entre les satellites
-
-# Calcul des coordonnées pour centrer le triangle
-S1 = (centre_x - cote/2, centre_y - (np.sqrt(3)/6)*cote)
-S2 = (centre_x + cote/2, centre_y - (np.sqrt(3)/6)*cote)
-hauteur = (np.sqrt(3) / 2) * cote
-S3 = (centre_x, centre_y + hauteur - (np.sqrt(3)/6)*cote)
-
-# Distances entre les sommets du triangle (normalement égale à "cote")
+# Distances entre les sommets du triangle
 d_S1_S2 = distance(S1, S2)
 d_S2_S3 = distance(S2, S3)
 d_S3_S1 = distance(S3, S1)
 
+print(f"Distance S1-S2: {d_S1_S2:.4f}")
+print(f"Distance S2-S3: {d_S2_S3:.4f}")
+print(f"Distance S3-S1: {d_S3_S1:.4f}")
+
 # Valeurs retournées par les satellites (modifiables pour tester)
-r1 = 23
-r2 = 20
-r3 = 25
+r1_RAW = 17
+r2_RAW = 6.5
+r3_RAW = 21
+
+# Liste des valeurs et identification du minimum
+values_RAW = [r1_RAW, r2_RAW, r3_RAW]
+min_value = min(values_RAW)
+
+# Trouver l'indice du minimum
+min_index = values_RAW.index(min_value)
+
+# Créer un dictionnaire pour simplifier l'accès aux valeurs
+values = {0: r1_RAW, 1: r2_RAW, 2: r3_RAW}
+
+# Définir la nouvelle valeur pour chaque variable
+for i in range(3):
+    if i == min_index:
+        values[i] = 0  # Le minimum devient 0
+    else:
+        values[i] -= min_value  # Les autres sont soustraits de la valeur min
+
+# Résultat final
+r1, r2, r3 = values[0], values[1], values[2]
+
+r1, r2, r3 = r1_RAW, r2_RAW, r3_RAW # à commenter pour voir avec les deltas
 
 # T = Train
 T, is_precise, error = plot_triangle_circles(r1, r2, r3)
+print(f"Position de T: ({T[0]:.4f}, {T[1]:.4f})")
