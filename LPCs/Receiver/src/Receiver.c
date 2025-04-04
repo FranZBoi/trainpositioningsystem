@@ -5,64 +5,29 @@
 #include <cr_section_macros.h>
 
 #include <stdio.h>
+#include <stdbool.h>
 #include <math.h>
 #include "trilateration.h"
 #include "time.h"
 #include "RCWL.h"
 
 int main(void) {
-/*
-    double table_length = 100, table_width = 100;	// Taille de la table
-    double center_x = table_length / 2, center_y = table_width / 2;
 
-    double side = 40; // Distance entre les satellites
-
-    // Positions des satellites (S1, S2, S3)
-    Point S1 = {center_x - side / 2, center_y - (sqrt(3) / 6) * side};
-    Point S2 = {center_x + side / 2, center_y - (sqrt(3) / 6) * side};
-    double height = (sqrt(3) / 2) * side;
-    Point S3 = {center_x, center_y + height - (sqrt(3) / 6) * side};
-
-    // Distances des satellites
-    double r1 = 23;
-    double r2 = 20;
-	double r3 = 25;
-
-    // Trouver l'intersection
-    Point T = find_intersection(&S1, &S2, &S3, r1, r2, r3);
-
-    // Calcul des distances entre T et chaque satellite
-    double d1 = distance(&T, &S1);
-    double d2 = distance(&T, &S2);
-    double d3 = distance(&T, &S3);
-
-    // Affichage des résultats
-    printf("Intersection: (%.2f, %.2f)\n", T.x, T.y);
-    printf("Distance T-S1: %.4f (rayon: %.2f)\n", d1, r1);
-    printf("Distance T-S2: %.4f (rayon: %.2f)\n", d2, r2);
-    printf("Distance T-S3: %.4f (rayon: %.2f)\n", d3, r3);
-
-    while (1) { ; }
-*/
 	time_init();
 
 	rcwl_instance *sat1 = rcwl_init(3, 2);
-	rcwl_instance *sat2 = rcwl_init(21, 22);
-	rcwl_instance *sat3 = rcwl_init(27, 28);
+	rcwl_instance *sat2 = rcwl_init(22, 21);
+	rcwl_instance *sat3 = rcwl_init(28, 27);
 
-    double table_length = 100, table_width = 100;	// Taille de la table
-    double center_x = table_length / 2, center_y = table_width / 2;
+    Point S1 = {4, 3};
+    Point S2 = {19, 6.4};
+    Point S3 = {7.2, 16};
 
-    double side = 18.5; // Distance entre les satellites
-
-    // Positions des satellites (S1, S2, S3)
-    Point S1 = {center_x - side / 2, center_y - (sqrt(3) / 6) * side};
-    Point S2 = {center_x + side / 2, center_y - (sqrt(3) / 6) * side};
-    double height = (sqrt(3) / 2) * side;
-    Point S3 = {center_x, center_y + height - (sqrt(3) / 6) * side};
+    bool getted = false;
 
 	while(1)
 	{
+		getted = false;
 		rcwl_trigger(sat1);
 		rcwl_trigger(sat2);
 		rcwl_trigger(sat3);
@@ -72,31 +37,45 @@ int main(void) {
 		rcwl_wait(sat2);
 		rcwl_wait(sat3);
 
-		// Find the distance
-		// 0.0343 cm/us = Speed of the sound in air
-		float distance_sat1 = (0.0343 * sat1->echo_duration / UNIT_TICKS) / 2;
-		float distance_sat2 = (0.0343 * sat2->echo_duration / UNIT_TICKS) / 2;
-		float distance_sat3 = (0.0343 * sat2->echo_duration / UNIT_TICKS) / 2;
+		float val_sat1 = sat1->echo_duration / UNIT_TICKS;
+		float val_sat2 = sat2->echo_duration / UNIT_TICKS;
+		float val_sat3 = sat3->echo_duration / UNIT_TICKS;
 
 		printf("----\n");
-		printf("RAW :: SAT1: %0.2fcm | SAT2: %0.2fcm | SAT3: %0.2fcm\n", distance_sat1, distance_sat2, distance_sat3);
+		printf("RAW   :: SAT1: %u | SAT2: %u | SAT3: %u\n", sat1->echo_duration, sat2->echo_duration, sat3->echo_duration);
 
-		if (distance_sat1 < 400 && distance_sat2 < 400 && distance_sat3 < 400) {
+	    float min = val_sat1;
+	    if (val_sat2 < min) min = val_sat2;
+	    if (val_sat3 < min) min = val_sat3;
 
-		    double r1 = distance_sat1;
-		    double r2 = distance_sat2;
-			double r3 = distance_sat3;
+	    float delta1 = val_sat1 - min;
+	    float delta2 = val_sat2 - min;
+	    float delta3 = val_sat3 - min;
 
-			Point T = find_intersection(&S1, &S2, &S3, r1, r2, r3);
+		if (val_sat1 < 40000 && val_sat2 < 40000 && val_sat3 < 40000) {
+
+			getted = true;
+
+			printf("TIME  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
+
+			printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
+
+			Point T = find_intersection(&S1, &S2, &S3, delta1, delta2, delta3);
+
+			printf("Inter: %.2f %.2f\n", T.x, T.y);
 
 			double d1 = distance(&T, &S1);
 			double d2 = distance(&T, &S2);
 			double d3 = distance(&T, &S3);
 
-			printf("Dist:: SAT1: %.4f (%.2f) | SAT2: %.4f (%.2f) | SAT3: %.4f (%.2f)\n", d1, r1, d2, r2, d3, r3);
-			printf("Inter: %.2f %.2f\n", T.x, T.y);
+			printf("Dist:: SAT1: %.4f | SAT2: %.4f | SAT3: %.4f\n", d1, d2, d3);
 		}
-		delay_ms(100);
+
+		if (getted) {
+			delay_ms(500);
+		} else {
+			delay_ms(100);
+		}
 	}
 
     return 0;
