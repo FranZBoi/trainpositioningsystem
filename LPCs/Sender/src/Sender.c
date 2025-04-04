@@ -14,6 +14,8 @@ int main(void) {
 	rcwl_instance *sat1 = rcwl_init(3, 2);
 
 	while (1) {
+		uint32_t current = LPC_TIM0->PC;
+
 		rcwl_trigger(sat1);
 
 		rcwl_wait(sat1);
@@ -22,7 +24,9 @@ int main(void) {
 
 		printf("SAT1: %0.2fcm\n", distance_sat1);
 
-		delay_ms(1000);
+		uint32_t el = LPC_TIM0->PC - current;
+
+		delay_ms(500 - el);
 	}
 
     return 0;
