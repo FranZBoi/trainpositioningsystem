@@ -46,20 +46,22 @@ bool make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_com, uint8_
 }
 
 bool make_data(uint8_t *data, uint32_t UID, uint32_t sub_cmd, uint8_t DLC) {
-    uint8_t diff = DLC - IDENTIFIANT_LEN;
-
-
     // Construction des données (64 bits)
     data[0] = (UID & 0xFF000000) >> 24;
     data[1] = (UID & 0x00FF0000) >> 16;
     data[2] = (UID & 0x0000FF00) >> 8;
-    data[3] = (UID & 0x000000FF);/*
+    data[3] = (UID & 0x000000FF);
+    /*
     data[4] = (sub_cmd & 0xFF000000) >> 24;
     data[5] = (sub_cmd & 0x00FF0000) >> 16;
     data[6] = (sub_cmd & 0x0000FF00) >> 8;
     data[7] = (sub_cmd & 0x000000FF);
     */
-    data[4] = (sub_cmd & 0x000000FF);
+    //data[4] = (sub_cmd & 0x000000FF);
+    //printf("%d\n", (sub_cmd >> ((DLC-i-1)*8)) & 0xFF);
+    for (int i = 4; i > DLC; i++){
+        data[i] = (sub_cmd >> ((DLC-i-1)*8)) & 0xFF;
+    }
     return true;
 }
 
@@ -106,7 +108,7 @@ int main(int argc, char *argv[]) {
     uint8_t rep = 0;
     uint16_t hash = 0x6760;
     uint32_t UID = 0x0;
-    uint32_t sub_cmd = 0x01;
+    uint32_t sub_cmd = 0x0102;
 
     // Déterminer la commande à exécuter
     Command command = get_command_from_string(argv[1]);
@@ -131,13 +133,14 @@ int main(int argc, char *argv[]) {
             break;
         case COMMAND_STOP:
             printf("Command is Stop\n");
+            msg.dlc = 6;
             if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
                 fprintf(stderr, "Error creating the 'Stop' command identifiant.\n");
                 free_tab(identifiant);
                 free_tab(data);
                 return EXIT_FAILURE;
             }
-            if (!make_data(data, UID, sub_cmd, STOP_GO_DLC)) {
+            if (!make_data(data, UID, sub_cmd, msg.dlc)) {
                 fprintf(stderr, "Error creating the 'Stop' command data.\n");
                 free_tab(identifiant);
                 free_tab(data);
