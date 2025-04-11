@@ -13,4 +13,6 @@ ${OBJ}: ${FILE}
 clean:
 	rm -f *.o ${EXEC}
 
+all: rebuild
+
 rebuild: clean ${EXEC}

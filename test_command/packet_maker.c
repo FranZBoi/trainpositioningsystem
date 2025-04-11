@@ -20,22 +20,6 @@ typedef enum {
     COMMAND_UNKNOWN
 } Command;
 
-uint8_t *create_tab(int len){
-    uint8_t *tab = calloc(len, sizeof(*tab));
-    if (NULL == tab){
-        fprintf(stderr, "Allocating cmd tab error.\n");
-        exit(EXIT_FAILURE);
-    }
-    return tab;
-}
-
-void free_tab(uint8_t *tab){
-    if (NULL != tab){
-        free(tab);
-        tab = NULL;
-    }
-}
-
 bool make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_com, uint8_t rep, uint16_t hash) {
     // Construction de l'identifiant (29 bits)
     identifiant[0] = (((prio & 0x0F) << 1) | (id_com & 0x80));
@@ -59,7 +43,7 @@ bool make_data(uint8_t *data, uint32_t UID, uint32_t sub_cmd, uint8_t DLC) {
     */
     //data[4] = (sub_cmd & 0x000000FF);
     //printf("%d\n", (sub_cmd >> ((DLC-i-1)*8)) & 0xFF);
-    for (int i = 4; i > DLC; i++){
+    for (int i = 4; i < DLC; i++){
         data[i] = (sub_cmd >> ((DLC-i-1)*8)) & 0xFF;
     }
     return true;
@@ -99,8 +83,8 @@ int main(int argc, char *argv[]) {
     can_msg_t msg;
 
     // Création des tableaux pour l'identifiant et les données
-    uint8_t *identifiant = create_tab(IDENTIFIANT_LEN);
-    uint8_t *data = create_tab(DATA_LEN);
+    uint8_t identifiant[IDENTIFIANT_LEN];
+    uint8_t data[DATA_LEN];
 
     // Variables de construction du message CAN
     uint8_t prio = 0;
@@ -120,14 +104,10 @@ int main(int argc, char *argv[]) {
             msg.dlc = STOP_GO_DLC;
             if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
                 fprintf(stderr, "Error creating the 'Go' command identifiant.\n");
-                free_tab(identifiant);
-                free_tab(data);
                 return EXIT_FAILURE;
             }
             if (!make_data(data, UID, sub_cmd, STOP_GO_DLC)) {
                 fprintf(stderr, "Error creating the 'Go' command data.\n");
-                free_tab(identifiant);
-                free_tab(data);
                 return EXIT_FAILURE;
             }
             break;
@@ -136,21 +116,15 @@ int main(int argc, char *argv[]) {
             msg.dlc = 6;
             if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
                 fprintf(stderr, "Error creating the 'Stop' command identifiant.\n");
-                free_tab(identifiant);
-                free_tab(data);
                 return EXIT_FAILURE;
             }
             if (!make_data(data, UID, sub_cmd, msg.dlc)) {
                 fprintf(stderr, "Error creating the 'Stop' command data.\n");
-                free_tab(identifiant);
-                free_tab(data);
                 return EXIT_FAILURE;
             }
             break;
         default:
             printf("Unknown command\n");
-            free_tab(identifiant);
-            free_tab(data);
             return EXIT_FAILURE;
     }
 
@@ -159,10 +133,6 @@ int main(int argc, char *argv[]) {
 
     // Affichage du message CAN
     print_can_msg(&msg);
-
-    // Libération de la mémoire
-    free_tab(identifiant);
-    free_tab(data);
 
     return EXIT_SUCCESS;
 }
