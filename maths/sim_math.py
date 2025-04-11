@@ -92,7 +92,7 @@ def plot_triangle_circles(r1, r2, r3):
     plt.tight_layout()
     plt.show()
     
-    return T, is_precise, error
+    return T, error
 
 # Plan avec placement des satellites (triangle équilatéral)
 table_length = 100  # Longueur de la table
@@ -115,9 +115,9 @@ d_S2_S3 = distance(S2, S3)
 d_S3_S1 = distance(S3, S1)
 
 # Valeurs retournées par les satellites (modifiables pour tester)
-r1 = 23
-r2 = 20
-r3 = 25
+r1 = 23000
+r2 = 20000
+r3 = 25000
 
 # T = Train
-T, is_precise, error = plot_triangle_circles(r1, r2, r3)
+T, error = plot_triangle_circles(r1, r2, r3)
