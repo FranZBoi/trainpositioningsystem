@@ -1,44 +1,30 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
-#include <stdbool.h>
+#include "packet_maker.h"
 
-#define IDENTIFIANT_LEN 4  // 4 bytes for the identifier
-#define DATA_LEN 8         // 8 bytes for the data
-#define STOP_GO_DLC 5
-#define VITESSE_DLC 6
-
-typedef struct can_msg {
-    uint8_t dlc;           // Data Length Code
-    uint8_t *identifiant;  // Identifiant (29 bits)
-    uint8_t *data;         // Data (64 bits)
-} can_msg_t;
-
-typedef enum {
-    COMMAND_GO,
-    COMMAND_STOP,
-    COMMAND_VITESSE,
-    COMMAND_UNKNOWN
-} Command;
-
-bool make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_com, uint8_t rep, uint16_t hash) {
+bool make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_cmd, uint8_t rep, uint16_t hash) {
     // Construction de l'identifiant (29 bits)
-    identifiant[0] = (((prio & 0x0F) << 1) | (id_com & 0x80));
-    identifiant[1] = ((id_com & 0x7F) << 1) | (rep & 0x80);
+    identifiant[0] = (((prio & 0x0F) << 1) | (id_cmd & 0x80));
+    identifiant[1] = ((id_cmd & 0x7F) << 1) | (rep & 0x80);
     identifiant[2] = (uint8_t)((hash & 0xFF00) >> 8);
     identifiant[3] = (hash & 0x00FF);
     return true;
 }
 
-bool make_data(uint8_t *data, uint32_t UID, uint32_t sub_cmd, uint8_t DLC) {
+bool make_data(uint8_t *data, uint32_t UID, uint32_t sub_cmd, uint32_t speed, uint8_t DLC) {
     // Construction des données (64 bits)
     data[0] = (UID & 0xFF000000) >> 24;
     data[1] = (UID & 0x00FF0000) >> 16;
     data[2] = (UID & 0x0000FF00) >> 8;
     data[3] = (UID & 0x000000FF);
 
-    for (int i = 4; i < DLC; i++){
+    // Pour la commande de vitesse, on insère la valeur de vitesse à la place du sub_cmd
+    if (DLC == VITESSE_DLC) {
+        data[4] = (speed & 0xFF00) >> 8;
+        data[5] = (speed & 0x00FF);
+        return true;
+    }
+
+    // Pour les autres commandes
+    for (int i = 4; i < DLC; i++) {
         data[i] = (sub_cmd >> ((DLC-i-1)*8)) & 0xFF;
     }
     return true;
@@ -65,85 +51,113 @@ Command get_command_from_string(const char *command) {
         return COMMAND_STOP;
     } else if (strcmp(command, "Vitesse") == 0) {
         return COMMAND_VITESSE;
-    }else {
+    } else {
         return COMMAND_UNKNOWN;
     }
 }
 
+bool build(fields_t field, can_msg_t *msg, uint32_t speed) {
+    if (!make_identifiant(field.identifiant, field.prio, field.id_cmd, field.rep, field.hash)) {
+        fprintf(stderr, "Error creating the command identifiant.\n");
+        return false;
+    }
+
+    if (!make_data(field.data, field.UID, field.sub_cmd, speed, msg->dlc)) {
+        fprintf(stderr, "Error creating the command data.\n");
+        return false;
+    }
+
+    msg->identifiant = field.identifiant;
+    msg->data = field.data;
+    return true;
+}
+
+fields_t get_fields_for_command(Command cmd, uint8_t *identifiant, uint8_t *data, can_msg_t *msg) {
+    fields_t field = {
+        .prio = DEFAULT_PRIO,
+        .rep = REP_RX,
+        .hash = CS3_HASH,
+        .UID = BROADCAST_UID,
+        .identifiant = identifiant,
+        .data = data,
+        .msg = msg,
+    };
+
+    switch (cmd) {
+        case COMMAND_GO:
+            field.id_cmd = ID_CMD;
+            field.sub_cmd = SUB_CMD_GO;
+            field.msg->dlc = STOP_GO_DLC;
+            break;
+        case COMMAND_STOP:
+            field.id_cmd = ID_CMD;
+            field.sub_cmd = SUB_CMD_STOP;
+            field.msg->dlc = STOP_GO_DLC;
+            break;
+        case COMMAND_VITESSE:
+            field.id_cmd = ID_COM_VITESSE;
+            field.UID = TRAIN_UID;
+            field.sub_cmd = SUB_CMD_VITESSE; // La vitesse sera gérée séparément
+            field.msg->dlc = VITESSE_DLC;
+            break;
+        default:
+            fprintf(stderr, "Invalid command in get_fields_for_command\n");
+            break;
+    }
+
+    return field;
+}
+
+// Nouvelle fonction qui peut être utilisée indépendamment de argc/argv
+bool execute_command(Command command, uint32_t speed_value) {
+    uint8_t identifiant[IDENTIFIANT_LEN] = {0};
+    uint8_t data[DATA_LEN] = {0};
+    can_msg_t msg = {0};
+
+    if (command == COMMAND_UNKNOWN) {
+        fprintf(stderr, "Unknown command.\n");
+        return false;
+    }
+
+    fields_t field = get_fields_for_command(command, identifiant, data, &msg);
+
+    // On utilise la vitesse uniquement pour la commande Vitesse
+    if (!build(field, field.msg, speed_value)) {
+        return false;
+    }
+
+    print_can_msg(&msg, msg.dlc);
+    
+    // Ici, vous pourriez ajouter le code pour envoyer effectivement le message CAN
+    // sur la carte mylab2 au lieu de simplement l'afficher
+    
+    return true;
+}
+
+// Version main compatible avec la ligne de commande pour les tests
 int main(int argc, char *argv[]) {
-    if (argc != 2) {
-        fprintf(stderr, "Only one argument is required, the name command (Go or Stop).\n");
+    if (argc < 2) {
+        fprintf(stderr, "Usage: %s <command> [speed]\n", argv[0]);
+        fprintf(stderr, "Commands: Go, Stop, Vitesse\n");
+        fprintf(stderr, "Speed: Required for Vitesse command (0-255)\n");
         return EXIT_FAILURE;
     }
 
-    // Création de la structure can_msg_t
-    can_msg_t msg;
-    // Variables de construction du message CAN
-    uint8_t prio = 0;
-    uint8_t id_com = 0;
-    uint8_t rep = 0;
-    uint16_t hash = 0x6760;
-    uint32_t UID = 0x0;
-    uint32_t sub_cmd  = 0;
-
-    // Création des tableaux pour l'identifiant et les données
-    uint8_t identifiant[IDENTIFIANT_LEN];
-    uint8_t data[DATA_LEN];
-
-    // Déterminer la commande à exécuter
-    Command command = get_command_from_string(argv[1]);
-
-    // En fonction de la commande (Go ou Stop)
-    switch (command) {
-        case COMMAND_GO:
-            printf("Command is Go\n");
-            sub_cmd = 0x01;
-            msg.dlc = STOP_GO_DLC;
-            if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
-                fprintf(stderr, "Error creating the 'Go' command identifiant.\n");
-                return EXIT_FAILURE;
-            }
-            if (!make_data(data, UID, sub_cmd, msg.dlc)) {
-                fprintf(stderr, "Error creating the 'Go' command data.\n");
-                return EXIT_FAILURE;
-            }
-            break;
-        case COMMAND_STOP:
-            printf("Command is Stop\n");
-            msg.dlc = STOP_GO_DLC;
-            sub_cmd = 0x00;
-            if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
-                fprintf(stderr, "Error creating the 'Stop' command identifiant.\n");
-                return EXIT_FAILURE;
-            }
-            if (!make_data(data, UID, sub_cmd, msg.dlc)) {
-                fprintf(stderr, "Error creating the 'Stop' command data.\n");
-                return EXIT_FAILURE;
-            }
-            break;
-        case COMMAND_VITESSE:
-            id_com = 4;
-            sub_cmd = 0x02;
-            UID = 72;
-            printf("Command is Vitesse\n");
-            msg.dlc = VITESSE_DLC;
-            sub_cmd = 0x00;
-            if (!make_identifiant(identifiant, prio, id_com, rep, hash)) {
-                fprintf(stderr, "Error creating the 'Stop' command identifiant.\n");
-                return EXIT_FAILURE;
-            }
-            if (!make_data(data, UID, sub_cmd, msg.dlc)) {
-                fprintf(stderr, "Error creating the 'Stop' command data.\n");
-                return EXIT_FAILURE;
-            }
-            break;
-        default:
-            printf("Unknown command\n");
+    uint32_t speed = 0;
+    Command cmd = get_command_from_string(argv[1]);
+    
+    // Si c'est la commande Vitesse, on attend un argument supplémentaire
+    if (cmd == COMMAND_VITESSE) {
+        if (argc < 3) {
+            fprintf(stderr, "La commande Vitesse nécessite une valeur de vitesse en paramètre\n");
             return EXIT_FAILURE;
+        }
+        speed = (uint32_t)atoi(argv[2]);
     }
 
-    msg.identifiant = identifiant;
-    msg.data = data;
-    print_can_msg(&msg, msg.dlc);
+    if (!execute_command(cmd, speed)) {
+        return EXIT_FAILURE;
+    }
+
     return EXIT_SUCCESS;
 }
