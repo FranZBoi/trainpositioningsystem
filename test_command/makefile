@@ -1,5 +1,5 @@
 CC=gcc
-FLAGS=-Wall -Wextra -fsanitize=address
+FLAGS=-Wall -Wextra 
 EXEC=packet_maker
 FILE=packet_maker.c
 OBJ=packet_maker.o
@@ -12,5 +12,7 @@ ${OBJ}: ${FILE}
 
 clean:
 	rm -f *.o ${EXEC}
+
+all: rebuild
 
 rebuild: clean ${EXEC}
