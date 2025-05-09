@@ -18,21 +18,21 @@ void EINT3_IRQHandler(void) {
 
 		// Echo is HIGH, start mesure
 		uint32_t rise = LPC_GPIOINT->IO0IntStatR >> instance->echo_pin;
-		uint32_t fall = LPC_GPIOINT->IO0IntStatF >> instance->echo_pin;
 
 		if (rise & 1) {
 			LPC_GPIOINT->IO0IntClr = 1 << instance->echo_pin;
 
 			instance->echo_start = timer0_current();
-
+			return;
 		}
+
+		uint32_t fall = LPC_GPIOINT->IO0IntStatF >> instance->echo_pin;
 
 		// Echo is LOW, mesure finished
 		if (fall & 1) {
 			LPC_GPIOINT->IO0IntClr = 1 << instance->echo_pin;
 
 			instance->echo_end = timer0_current();
-			instance->echo_duration = (instance->echo_end - instance->echo_start);
 		}
 	}
 }
@@ -72,12 +72,14 @@ void rcwl_reset(rcwl_instance *instance) {
 	instance->echo_duration = 0;
 }
 
-void rcwl_trigger(rcwl_instance *instance) {
+void rcwl_trigger_on(rcwl_instance *instance) {
 	rcwl_reset(instance);
 
 	// Output 10us (min) HIGH on TRIG pin
 	LPC_GPIO0->FIOPIN |= 1 << instance->trigger_pin;
-	delay_us(10);
+}
+
+void rcwl_trigger_off(rcwl_instance *instance) {
 	LPC_GPIO0->FIOCLR |= 1 << instance->trigger_pin;
 }
 

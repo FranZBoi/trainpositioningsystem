@@ -19,7 +19,8 @@ typedef struct {
 
 rcwl_instance *rcwl_init(uint32_t echo_pin, uint32_t trigger_pin);
 
-void rcwl_trigger(rcwl_instance *instance);
+void rcwl_trigger_on(rcwl_instance *instance);
+void rcwl_trigger_off(rcwl_instance *instance);
 
 void rcwl_wait(rcwl_instance *instance);
 
