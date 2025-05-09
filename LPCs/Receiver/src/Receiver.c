@@ -18,6 +18,7 @@ int main(void) {
 	rcwl_instance *sat1 = rcwl_init(3, 2);
 	rcwl_instance *sat2 = rcwl_init(22, 21);
 	rcwl_instance *sat3 = rcwl_init(28, 27);
+	rcwl_instance *satTerm = rcwl_init(9, 8);
 
     Point S1 = {4, 3};
     Point S2 = {19, 6.4};
@@ -28,14 +29,30 @@ int main(void) {
 	while(1)
 	{
 		getted = false;
-		rcwl_trigger(sat1);
-		rcwl_trigger(sat2);
-		rcwl_trigger(sat3);
+
+		rcwl_trigger_on(sat1);
+		rcwl_trigger_on(sat2);
+		rcwl_trigger_on(sat3);
+
+		delay_us(10);
+
+		rcwl_trigger_off(sat1);
+		rcwl_trigger_off(sat2);
+		rcwl_trigger_off(sat3);
+
+		rcwl_trigger_on(satTerm);
+		delay_us(10);
+		rcwl_trigger_off(satTerm);
 
 		// Wait for echo mesure
 		rcwl_wait(sat1);
 		rcwl_wait(sat2);
 		rcwl_wait(sat3);
+
+
+		sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
+		sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
+		sat3->echo_duration = (sat3->echo_end - sat3->echo_start);
 
 		float val_sat1 = sat1->echo_duration / UNIT_TICKS;
 		float val_sat2 = sat2->echo_duration / UNIT_TICKS;
@@ -62,13 +79,13 @@ int main(void) {
 
 			Point T = find_intersection(&S1, &S2, &S3, delta1, delta2, delta3);
 
-			printf("Inter: %.2f %.2f\n", T.x, T.y);
+			//printf("Inter: %.2f %.2f\n", T.x, T.y);
 
 			double d1 = distance(&T, &S1);
 			double d2 = distance(&T, &S2);
 			double d3 = distance(&T, &S3);
 
-			printf("Dist:: SAT1: %.4f | SAT2: %.4f | SAT3: %.4f\n", d1, d2, d3);
+			//printf("Dist:: SAT1: %.4f | SAT2: %.4f | SAT3: %.4f\n", d1, d2, d3);
 		}
 
 		if (getted) {
