@@ -15,7 +15,7 @@ S2 = np.array([19, 6.4])
 S3 = np.array([7.2, 16])
 
 # Temps reçus
-t1, t2, t3 = 19792.00, 19831.00, 19774.00
+t1, t2, t3 = 19774.00, 19792.00, 19831.00
 
 # Conversion en différences de distance via vitesse du signal
 delta_12 = vitesse_signal * (t1 - t2)
@@ -60,3 +60,6 @@ ax.grid(True)
 ax.set_title("Estimation de la position de T (via TDOA)")
 
 plt.show()
+
+
+# idée, donner la distance réelle entre table et sats
