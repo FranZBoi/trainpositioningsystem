@@ -24,6 +24,9 @@
 #define ID_CMD 0x00
 #define ID_COM_VITESSE 0x04
 
+#define ID_COM_SWITCH 0x0b
+#define SWITCH_DLC 6
+
 #define TRAIN_UID 72
 
 typedef struct {
@@ -35,7 +38,8 @@ typedef struct {
 typedef enum {
     COMMAND_GO,
     COMMAND_STOP,
-    COMMAND_VITESSE,
+    COMMAND_SPEED,
+    COMMAND_SWITCH,
     COMMAND_UNKNOWN
 } Command;
 
@@ -51,14 +55,14 @@ typedef struct {
     can_msg_t *msg;
 } fields_t;
 
-bool make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_cmd, uint8_t rep, uint16_t hash);
-bool make_data(uint8_t *data, uint32_t UID, uint32_t sub_cmd, uint32_t speed, uint8_t DLC);
-bool build(fields_t field, can_msg_t *msg, uint32_t speed);
+void make_identifiant(uint8_t *identifiant, uint8_t prio, uint8_t id_cmd, uint8_t rep, uint16_t hash);
+void make_data(Command command, uint8_t *data, uint32_t UID, uint32_t sub_cmd, const uint32_t *extra_args, uint8_t DLC);
+void build(Command command, fields_t field, can_msg_t *msg, const uint32_t *extra_args);
 void print_can_msg(const can_msg_t *msg, uint8_t DLC);
 Command get_command_from_string(const char *command);
 fields_t get_fields_for_command(Command cmd, uint8_t *identifiant, uint8_t *data, can_msg_t *msg);
 
 // Nouvelle fonction principale qui peut être utilisée sur la carte mylab2
-bool execute_command(Command command, uint32_t speed_value);
+bool execute_command(Command command, const uint32_t *extra_args);
 
 #endif
