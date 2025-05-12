@@ -68,3 +68,59 @@ On recoit 32 bits mais le packet est de 29 bits donc il ya 3 bits de paddings au
 00086760#000000480FFF
 
 000(0 000)(0 0000 100)0
+
+Aiguillage A1 (address 1)
+
+Active l'aiguillage: 00166760#000030000101
+Désactive l'aiguillage: 00166760#000030000001
+
+A2:
+
+Active l'aiguillage: 00166760#000030010101
+Desactive l'aiguillage: 00166760#000030010001
+
+B1
+
+Active l'aiguillage: 00166760#000030040101
+Desactive l'aiguillage: 00166760#000030040001
+
+D2:
+
+Gauche
+Priority   Command   Hash             Id-Local     Position    Courant
+00           16      6760             0000 300E         01          01 | 00166760#0000300E0101
+00           16      6760             0000 300E         01          00 | 00166760#0000300E0100
+00           16      6760             0000 300D         00          01 | 00166760#0000300D0001
+00           16      6760             0000 300D         00          00 | 00166760#0000300D0000
+
+Milieu
+Priority   Command   Hash             Id-Local     Position    Courant
+00           16      6760             0000 300E         01          01 | 00166760#0000300E0101
+00           16      6760             0000 300E         01          00 | 00166760#0000300E0100
+00           16      6760             0000 300D         01          01 | 00166760#0000300D0101
+00           16      6760             0000 300D         01          00 | 00166760#0000300D0100
+
+Droit
+00           16      6760             0000 300D         01          01 | 00166760#0000300D0101
+00           16      6760             0000 300D         01          00 | 00166760#0000300D0100
+00           16      6760             0000 300E         00          01 | 00166760#0000300E0001
+00           16      6760             0000 300E         00          00 | 00166760#0000300E0000
+
+
+
+
+
+
+  Priority   Command   Hash            Id-Local     Position    Courant
+    00         16      6760  #        0000 3000          01         01 | A1 (address 1)
+    00         16      6760  #        0000 3001          01         01 | A2 (address 2)
+    00         16      6760  #        0000 3004          01         01 | B1 (address 5)
+    00         16      6760  #        0000 3008          01         01 | C1 (address 9)
+
+00166760#0000   3000          00         01 | A1 (address 1)
+00166760#0000   3001          00         01 | A2 (address 2)
+00166760#0000   3004          00         01 | B1 (address 5)
+
+
+
+
