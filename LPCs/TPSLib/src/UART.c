@@ -1,3 +1,4 @@
+
 /*
  * UART.c
  *
@@ -7,65 +8,123 @@
 #ifdef __USE_CMSIS
 #include "LPC17xx.h"
 #endif
-#include "UART.h"
+#include <uart.h>
+#include <circular_buffer.h>
+#include <callback.h>
 #include <stdlib.h>
 
-static uart_callback_t receive_callback_global = NULL;
+static uart_callback_t receive_callback_global[4];
 
-void UART0_IRQHandler(void) {
+void check_interrupt(LPC_UART_TypeDef *uart, uart_callback_t receive_callback, uint32_t flag) {
     /*
      * Check which interrupt(s) are pending
      * (get only status bits)
      * Table 276, Page 303
      */
-	uint32_t interrupt_status = LPC_UART0->IIR & 0b1111;
+	uint32_t interrupt_status = uart->IIR & 0b1111;
 
 	// Receive Data Available (RDA) OR Character Time-out Indicator (CTI) is flagged
 	if (interrupt_status == 0b100 || interrupt_status == 0b1100) {
 
 		// Get value received and quittance the interruption (by reading the registry RBR)
-		uint8_t received = LPC_UART0->RBR;
+		uint8_t received = uart->RBR;
 
-		if (receive_callback_global != NULL) {
-			receive_callback_global(received);
-		}
+		callback_trigger(UART_CALLBACK, flag, &received, 1);
 	}
 }
 
-void uart0_init(uint32_t baudrate, uart_callback_t receive_callback) {
+void UART0_IRQHandler(void) {
+	check_interrupt((LPC_UART_TypeDef *)LPC_UART0, receive_callback_global[0], 1);
+}
+
+
+void UART1_IRQHandler(void) {
+	check_interrupt((LPC_UART_TypeDef *)LPC_UART1, receive_callback_global[1], 2);
+}
+
+
+void UART2_IRQHandler(void) {
+	check_interrupt(LPC_UART2, receive_callback_global[2], 3);
+}
+
+
+void UART3_IRQHandler(void) {
+	check_interrupt(LPC_UART3, receive_callback_global[3], 4);
+}
+
+void uart_init(uart_instance_t *inst, uint32_t baudrate) {
+
+	if ((LPC_UART0_TypeDef *)inst->port == LPC_UART0) {
+		/*
+		 * Enable UART0 power/clock control bit
+		 * Table 46, Page 63
+		 */
+		LPC_SC->PCONP |= 1 << 3;
+
+		/*
+		 * Peripheral clock selection for UART0 (CCLK / 4)
+		 * Table 40, Page 56
+		 */
+		LPC_SC->PCLKSEL0 |= 0b00 << 6;
+	} else if ((LPC_UART1_TypeDef *)inst->port == LPC_UART1) {
+		/*
+		 * Enable UART1 power/clock control bit
+		 * Table 46, Page 63
+		 */
+		LPC_SC->PCONP |= 1 << 4;
+
+		/*
+		 * Peripheral clock selection for UART0 (CCLK / 4)
+		 * Table 40, Page 56
+		 */
+		LPC_SC->PCLKSEL0 |= 0b00 << 8;
+	} else if ((LPC_UART_TypeDef *)inst->port == LPC_UART2) {
+		/*
+		 * Enable UART2 power/clock control bit
+		 * Table 46, Page 63
+		 */
+		LPC_SC->PCONP |= 1 << 24;
+
+		/*
+		 * Peripheral clock selection for UART0 (CCLK / 4)
+		 * Table 40, Page 56
+		 */
+		LPC_SC->PCLKSEL1 |= 0b00 << 16;
+	} else if ((LPC_UART_TypeDef *)inst->port == LPC_UART3) {
+		/*
+		 * Enable UART3 power/clock control bit
+		 * Table 46, Page 63
+		 */
+		LPC_SC->PCONP |= 1 << 25;
+
+		/*
+		 * Peripheral clock selection for UART0 (CCLK / 4)
+		 * Table 40, Page 56
+		 */
+		LPC_SC->PCLKSEL1 |= 0b00 << 18;
+	}
 
 	/*
-	 * Enable UART0 power/clock control bit
-	 * Table 46, Page 63
-	 */
-	LPC_SC->PCONP = 1 << 3; // 4 uart1, 24 uart2, 25 uart3
-
-	/*
-	 * Enable Tx & Rx routing from/to UART0
+	 * Enable Tx & Rx routing from/to UART
 	 * Table 79, Page 108
 	 */
-	LPC_PINCON->PINSEL0 |= 0b0101 << 4;
-
-	/*
-	 * Peripheral clock selection for UART0 (CCLK / 4)
-	 * Table 40, Page 56
-	 */
-	LPC_SC->PCLKSEL0 |= 0b00 << 6; // 8 uart1, (sel1)16 uart2, (sel1)18 uart3
+	LPC_PINCON->PINSEL0 |= inst->tx_rx_routing_0;
+	LPC_PINCON->PINSEL1 |= inst->tx_rx_routing_1;
 
 	/*
 	 * Word Length Select | Set to 8 bits
 	 * Table 279, Page 306
 	 */
-	LPC_UART0->LCR = 0b11;
+	inst->port->LCR = 0b11;
 
 	/*
 	 * Set DLAB = 1 (start configuration of baudrate)
 	 * Table 279, Page 306
 	 */
-	LPC_UART0->LCR |= 1 << 7;
+	inst->port->LCR |= 1 << 7;
 
 	/*
-	 * (CCLK / 4) for the UART0 speed (see PCLKSEL0 line)
+	 * (CCLK / 4) for the UART speed (see PCLKSEL line)
 	 */
 	uint32_t baudrate_div = (SystemCoreClock / 4) / (16 * baudrate);
 
@@ -74,56 +133,47 @@ void uart0_init(uint32_t baudrate, uart_callback_t receive_callback) {
 	 * Set Latch Divider (8 high bits)
 	 * Table 274, Page 302
 	 */
-	LPC_UART0->DLM = (baudrate_div >> 8) & 0xFF;
+	inst->port->DLM = (baudrate_div >> 8) & 0xFF;
 
 	/*
 	 * Set Latch Divider (8 low bits)
 	 * Table 273, Page 302
 	 */
-	LPC_UART0->DLL = baudrate_div & 0xFF;
+	inst->port->DLL = baudrate_div & 0xFF;
 
 	/*
 	 * Set DLAB = 0 (finished configuration of baudrate)
 	 * Table 279, Page 306
 	 */
-	LPC_UART0->LCR &= ~(1 << 7);
+	inst->port->LCR &= ~(1 << 7);
 
 	/*
 	 * Enable FIFO & Reset Tx, Rx
 	 * Table 278, Page 305
 	 */
-	LPC_UART0->FCR = 0b111;
+	inst->port->FCR = 0b111;
 
-	// Interruption only if receive is necessary
-	if (receive_callback != NULL) {
-		receive_callback_global = receive_callback;
-		/*
-		 * Enable Rx interruption
-		 * Table 275, Page 302
-		 */
-		LPC_UART0->IER |= 1;
+	/*
+	 * Enable Rx interruption
+	 * Table 275, Page 302
+	 */
+	inst->port->IER |= 1;
 
-		NVIC_EnableIRQ(UART0_IRQn);
-	}
+	if ((LPC_UART0_TypeDef *) inst->port == LPC_UART0) NVIC_EnableIRQ(UART0_IRQn);
+	else if ((LPC_UART1_TypeDef *) inst->port == LPC_UART1) NVIC_EnableIRQ(UART1_IRQn);
+	else if ((LPC_UART_TypeDef *) inst->port == LPC_UART2) NVIC_EnableIRQ(UART2_IRQn);
+	else if ((LPC_UART_TypeDef *) inst->port == LPC_UART3) NVIC_EnableIRQ(UART3_IRQn);
 }
 
-void uart0_send(uint8_t *buf, uint32_t length) {
-    if (buf == NULL || length == 0) {
-        return;
-    }
+void uart_send(uart_instance_t *inst) {
 
-    while (length > 0) {
+    while (circbuf_count(inst->buf)) {
     	/*
     	 * Wait until Transmitter Holding Register Empty received (write is finished)
     	 * Table 280, Page 307
     	 */
-        while ((LPC_UART0->LSR & (1 << 5)) == 0) { ; }
+        while ((inst->port->LSR & (1 << 5)) == 0) { ; }
 
-        // Write current buffer data
-        LPC_UART0->THR = *buf;
-
-        // Increment buffer to the next
-        buf++;
-        length--;
+        inst->port->THR = circbuf_get(inst->buf);
     }
 }
