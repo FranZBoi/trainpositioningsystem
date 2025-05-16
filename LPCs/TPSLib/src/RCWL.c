@@ -22,7 +22,7 @@ void EINT3_IRQHandler(void) {
 		if (rise & 1) {
 			LPC_GPIOINT->IO0IntClr = 1 << instance->echo_pin;
 
-			instance->echo_start = timer0_current();
+			instance->echo_start = time_current();
 			return;
 		}
 
@@ -32,7 +32,7 @@ void EINT3_IRQHandler(void) {
 		if (fall & 1) {
 			LPC_GPIOINT->IO0IntClr = 1 << instance->echo_pin;
 
-			instance->echo_end = timer0_current();
+			instance->echo_end = time_current();
 		}
 	}
 }
