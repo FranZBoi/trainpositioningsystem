@@ -8,6 +8,9 @@
 #ifndef TIME_H_
 #define TIME_H_
 
+#include "LPC17xx.h"
+#include <stdint.h>
+
 // Number of ticks in one millisecond
 #define TICKS_IN_MS (SystemCoreClock/1000/4)
 
@@ -15,8 +18,6 @@
 #define TICKS_IN_US (SystemCoreClock/1000000/4)
 
 #define UNIT_TICKS TICKS_IN_US
-
-#define UNIT_TICKS_SYSTEM (TICKS_IN_US*4)
 
 // Initialize SysTick and Timer0
 void time_init(void);

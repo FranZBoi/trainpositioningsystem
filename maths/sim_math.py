@@ -104,10 +104,9 @@ centre_x, centre_y = table_length / 2, table_width / 2
 cote = 40  # Distance entre les satellites
 
 # Calcul des coordonnées pour centrer le triangle
-S1 = (centre_x - cote/2, centre_y - (np.sqrt(3)/6)*cote)
-S2 = (centre_x + cote/2, centre_y - (np.sqrt(3)/6)*cote)
-hauteur = (np.sqrt(3) / 2) * cote
-S3 = (centre_x, centre_y + hauteur - (np.sqrt(3)/6)*cote)
+S1 = (10, 16.5)
+S2 = (15, 5.2)
+S3 = (4.5, 5)
 
 # Distances entre les sommets du triangle (normalement égale à "cote")
 d_S1_S2 = distance(S1, S2)
@@ -115,9 +114,9 @@ d_S2_S3 = distance(S2, S3)
 d_S3_S1 = distance(S3, S1)
 
 # Valeurs retournées par les satellites (modifiables pour tester)
-r1 = 23000
-r2 = 20000
-r3 = 25000
+r1 = 33
+r2 = 34.5
+r3 = 34
 
 # T = Train
 T, error = plot_triangle_circles(r1, r2, r3)
