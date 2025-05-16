@@ -1,12 +1,8 @@
-#ifdef __USE_CMSIS
-#include "LPC17xx.h"
-#endif
-#include <cr_section_macros.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include <math.h>
-#include <stdlib.h>  // Pour qsort
-#include <string.h> // memset , memcpy
+#include <stdlib.h>
+#include <string.h>
 #include "trilateration.h"
 #include "time.h"
 #include "RCWL.h"
@@ -16,13 +12,17 @@
 
 #define VAL_MAX 40000
 
-#define SPEED_OF_SOUND 343.0 // en m/s
+// Vitesse du son en m/s (pour les capteurs ultrasoniques)
+#define SPEED_OF_SOUND 343.0
+
+// Conversion de microsecondes en distances (transmission unidirectionnelle)
+#define MICROSEC_TO_CM(time_us) ((time_us) * SPEED_OF_SOUND / 10000.0) // Diviser par 100 (m->cm)
 
 typedef struct {
     float values[FIFO_SIZE];
-    int head;  // Position d'insertion (dernier élément)
-    int count; // Nombre d'éléments dans la FIFO
-    bool is_full; // Indique si la FIFO est pleine
+    int head;
+    int count;
+    bool is_full;
 } FifoBuffer;
 
 // Initialisation du buffer FIFO
@@ -35,18 +35,13 @@ void fifo_init(FifoBuffer* buffer) {
 
 // Ajout d'une valeur dans le buffer FIFO
 void fifo_add(FifoBuffer* buffer, float value) {
-    // Ajoute la nouvelle valeur à la position actuelle de la tête
     buffer->values[buffer->head] = value;
-
-    // Avance la tête de la FIFO de façon circulaire
     buffer->head = (buffer->head + 1) % FIFO_SIZE;
 
-    // Incrémente le compteur s'il n'a pas atteint la taille maximale
     if (buffer->count < FIFO_SIZE) {
         buffer->count++;
     }
 
-    // Vérifie si la FIFO est pleine
     if (buffer->count == FIFO_SIZE) {
         buffer->is_full = true;
     }
@@ -86,15 +81,22 @@ int main(void) {
     rcwl_instance *sat2 = rcwl_init(22, 21);
     rcwl_instance *sat3 = rcwl_init(28, 27);
     rcwl_instance *satTerm = rcwl_init(9, 8);
-    Point S1 = {18, 6};
-    Point S2 = {7, 16};
-    Point S3 = {3, 3.5};
+    Point S1 =  {10, 15.5};   // Position du satellite 1 (cm)
+    Point S2 = {15, 4.5};   // Position du satellite 2 (cm)
+    Point S3 = {3, 4};  // Position du satellite 3 (cm)
     bool getted = false;
 
-    // Buffers FIFO pour les deltas
+    // Buffers FIFO pour les temps et les deltas
+    FifoBuffer fifo_time1;
+    FifoBuffer fifo_time2;
+    FifoBuffer fifo_time3;
     FifoBuffer fifo_delta1;
     FifoBuffer fifo_delta2;
     FifoBuffer fifo_delta3;
+
+    fifo_init(&fifo_time1);
+    fifo_init(&fifo_time2);
+    fifo_init(&fifo_time3);
     fifo_init(&fifo_delta1);
     fifo_init(&fifo_delta2);
     fifo_init(&fifo_delta3);
@@ -120,60 +122,69 @@ int main(void) {
         rcwl_wait(sat1);
         rcwl_wait(sat2);
         rcwl_wait(sat3);
+
         sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
         sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
         sat3->echo_duration = (sat3->echo_end - sat3->echo_start);
-        float val_sat1 = sat1->echo_duration / UNIT_TICKS_SYSTEM;
-        float val_sat2 = sat2->echo_duration / UNIT_TICKS_SYSTEM;
-        float val_sat3 = sat3->echo_duration / UNIT_TICKS_SYSTEM;
 
-        // Calcul des deltas
-        float min = val_sat1;
-        if (val_sat2 < min) min = val_sat2;
-        if (val_sat3 < min) min = val_sat3;
-        float delta1 = val_sat1 - min;
-        float delta2 = val_sat2 - min;
-        float delta3 = val_sat3 - min;
+        // Conversion en microsecondes
+        float time1_us = sat1->echo_duration / UNIT_TICKS_SYSTEM;
+        float time2_us = sat2->echo_duration / UNIT_TICKS_SYSTEM;
+        float time3_us = sat3->echo_duration / UNIT_TICKS_SYSTEM;
 
         // Vérification que les valeurs sont dans la plage normale
-        if (val_sat1 < VAL_MAX && val_sat2 < VAL_MAX && val_sat3 < VAL_MAX) {
+        if (time1_us < VAL_MAX && time2_us < VAL_MAX && time3_us < VAL_MAX) {
             getted = true;
             measurement_count++;
+
+            // Ajout des temps aux FIFOs
+            fifo_add(&fifo_time1, time1_us);
+            fifo_add(&fifo_time2, time2_us);
+            fifo_add(&fifo_time3, time3_us);
+
+            // Calcul des deltas de temps (différence par rapport au minimum)
+            float min_time = time1_us;
+            if (time2_us < min_time) min_time = time2_us;
+            if (time3_us < min_time) min_time = time3_us;
+
+            float delta1 = time1_us - min_time;
+            float delta2 = time2_us - min_time;
+            float delta3 = time3_us - min_time;
 
             // Ajout des deltas aux FIFOs
             fifo_add(&fifo_delta1, delta1);
             fifo_add(&fifo_delta2, delta2);
             fifo_add(&fifo_delta3, delta3);
 
-    		float time1 = sat1->echo_duration / UNIT_TICKS_SYSTEM / 1e6; // en secondes
-    		float time2 = sat2->echo_duration / UNIT_TICKS_SYSTEM / 1e6;
-    		float time3 = sat3->echo_duration / UNIT_TICKS_SYSTEM / 1e6;
-
-    		float dist1 = time1 * SPEED_OF_SOUND * 100;
-    		float dist2 = time2 * SPEED_OF_SOUND * 100;
-    		float dist3 = time3 * SPEED_OF_SOUND * 100;
-
             // Afficher les médianes uniquement si les FIFOs sont pleines
             if (fifo_delta1.is_full) {
+                float median_time1 = fifo_median(&fifo_time1);
+                float median_time2 = fifo_median(&fifo_time2);
+                float median_time3 = fifo_median(&fifo_time3);
+
                 float median_delta1 = fifo_median(&fifo_delta1);
                 float median_delta2 = fifo_median(&fifo_delta2);
                 float median_delta3 = fifo_median(&fifo_delta3);
 
-                float dist1 = time1 * SPEED_OF_SOUND * 100;
-                float dist2 = time2 * SPEED_OF_SOUND * 100;
-                float dist3 = time3 * SPEED_OF_SOUND * 100;
+                // Conversion des médianes de deltas en distances (cm)
+                float median_delta_dist1 = MICROSEC_TO_CM(median_delta1);
+                float median_delta_dist2 = MICROSEC_TO_CM(median_delta2);
+                float median_delta_dist3 = MICROSEC_TO_CM(median_delta3);
 
                 printf("====== MÉDIANES (mesure %d) ======\n", measurement_count);
-                //printf("RAW   :: SAT1: %u | SAT2: %u | SAT3: %u\n", sat1->echo_duration, sat2->echo_duration, sat3->echo_duration);
-                printf("TIME  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
-                //printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
-                printf("MEDIAN:: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", median_delta1, median_delta2, median_delta3);
+                printf("RAW   :: SAT1: %u | SAT2: %u | SAT3: %u\n", sat1->echo_duration, sat2->echo_duration, sat3->echo_duration);
+                printf("TIME  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f μs\n", median_time1, median_time2, median_time3);
+                printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f μs\n", median_delta1, median_delta2, median_delta3);
+                printf("Delta Dist :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f cm\n",
+                       median_delta_dist1, median_delta_dist2, median_delta_dist3);
 
-                // Calcul de la position avec les médianes
-                Point T = find_intersection(&S1, &S2, &S3, dist1, dist2, dist3);
-                printf("Position: %.2f %.2f\n", T.x, T.y);
+                // Calcul de la position avec la multilatération TDOA
+                Point T = find_intersection_tdoa(&S1, &S2, &S3,
+                                             median_delta_dist1,
+                                             median_delta_dist2,
+                                             median_delta_dist3);
 
-                printf("DISTANCES :: SAT1: %.2f cm | SAT2: %.2f cm | SAT3: %.2f cm\n", dist1, dist2, dist3);
+                printf("Position TDOA: (%.2f, %.2f) cm\n", T.x, T.y);
                 printf("================================\n");
             } else {
                 printf("Remplissage FIFO: %d/%d mesures\n", fifo_delta1.count, FIFO_SIZE);

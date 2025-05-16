@@ -8,6 +8,9 @@
 #ifndef TIME_H_
 #define TIME_H_
 
+#include "LPC17xx.h"
+#include <stdint.h>
+
 // Number of ticks in one millisecond
 #define TICKS_IN_MS (SystemCoreClock/1000/4)
 
