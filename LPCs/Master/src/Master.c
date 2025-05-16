@@ -1,3 +1,4 @@
+
 #ifdef __USE_CMSIS
 #include "LPC17xx.h"
 #endif
@@ -6,6 +7,8 @@
 #include <uart.h>
 #include <canopen.h>
 #include <callback.h>
+
+#define TRAIN_UID 72
 
 void can_receive_nmt(uint32_t flag, void *data, uint32_t data_len) {
 
