@@ -32,9 +32,10 @@ void time_init(void) {
 	 * So we multiply by 4 to restore initial timing
 	 */
 	SysTick_Config(10 * UNIT_TICKS * 4);
-
+/*
 	LPC_TIM0->TC = 0;
 	LPC_TIM0->TCR = 1;
+	*/
 }
 
 void delay_us(uint32_t wait) {

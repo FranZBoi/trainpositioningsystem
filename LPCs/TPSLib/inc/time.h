@@ -19,8 +19,6 @@
 
 #define UNIT_TICKS TICKS_IN_US
 
-#define UNIT_TICKS_SYSTEM (TICKS_IN_US*4)
-
 // Initialize SysTick and Timer0
 void time_init(void);
 
