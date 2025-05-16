@@ -16,6 +16,8 @@
 
 #define VAL_MAX 40000
 
+#define SPEED_OF_SOUND 343.0 // en m/s
+
 typedef struct {
     float values[FIFO_SIZE];
     int head;  // Position d'insertion (dernier élément)
@@ -143,6 +145,14 @@ int main(void) {
             fifo_add(&fifo_delta2, delta2);
             fifo_add(&fifo_delta3, delta3);
 
+    		float time1 = sat1->echo_duration / UNIT_TICKS / 1e6; // en secondes
+    		float time2 = sat2->echo_duration / UNIT_TICKS / 1e6;
+    		float time3 = sat3->echo_duration / UNIT_TICKS / 1e6;
+
+    		float dist1 = time1 * SPEED_OF_SOUND * 100;
+    		float dist2 = time2 * SPEED_OF_SOUND * 100;
+    		float dist3 = time3 * SPEED_OF_SOUND * 100;
+
             // Afficher les médianes uniquement si les FIFOs sont pleines
             if (fifo_delta1.is_full) {
                 float median_delta1 = fifo_median(&fifo_delta1);
@@ -156,12 +166,9 @@ int main(void) {
                 printf("MÉDIAN:: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", median_delta1, median_delta2, median_delta3);
 
                 // Calcul de la position avec les médianes
-                Point T = find_intersection(&S1, &S2, &S3, median_delta1, median_delta2, median_delta3);
-                //printf("Position: %.2f %.2f\n", T.x, T.y);
+                Point T = find_intersection(&S1, &S2, &S3, dist1, dist2, dist3);
+                printf("Position: %.2f %.2f\n", T.x, T.y);
 
-                double d1 = distance(&T, &S1);
-                double d2 = distance(&T, &S2);
-                double d3 = distance(&T, &S3);
                 //printf("Dist:: SAT1: %.4f | SAT2: %.4f | SAT3: %.4f\n", d1, d2, d3);
                 printf("================================\n");
             } else {
