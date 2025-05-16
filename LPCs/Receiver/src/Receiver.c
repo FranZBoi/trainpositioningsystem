@@ -123,9 +123,9 @@ int main(void) {
         sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
         sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
         sat3->echo_duration = (sat3->echo_end - sat3->echo_start);
-        float val_sat1 = sat1->echo_duration / UNIT_TICKS;
-        float val_sat2 = sat2->echo_duration / UNIT_TICKS;
-        float val_sat3 = sat3->echo_duration / UNIT_TICKS;
+        float val_sat1 = sat1->echo_duration / UNIT_TICKS_SYSTEM;
+        float val_sat2 = sat2->echo_duration / UNIT_TICKS_SYSTEM;
+        float val_sat3 = sat3->echo_duration / UNIT_TICKS_SYSTEM;
 
         // Calcul des deltas
         float min = val_sat1;
@@ -145,9 +145,9 @@ int main(void) {
             fifo_add(&fifo_delta2, delta2);
             fifo_add(&fifo_delta3, delta3);
 
-    		float time1 = sat1->echo_duration / UNIT_TICKS / 1e6; // en secondes
-    		float time2 = sat2->echo_duration / UNIT_TICKS / 1e6;
-    		float time3 = sat3->echo_duration / UNIT_TICKS / 1e6;
+    		float time1 = sat1->echo_duration / UNIT_TICKS_SYSTEM / 1e6; // en secondes
+    		float time2 = sat2->echo_duration / UNIT_TICKS_SYSTEM / 1e6;
+    		float time3 = sat3->echo_duration / UNIT_TICKS_SYSTEM / 1e6;
 
     		float dist1 = time1 * SPEED_OF_SOUND * 100;
     		float dist2 = time2 * SPEED_OF_SOUND * 100;
