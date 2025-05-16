@@ -159,17 +159,21 @@ int main(void) {
                 float median_delta2 = fifo_median(&fifo_delta2);
                 float median_delta3 = fifo_median(&fifo_delta3);
 
+                float dist1 = time1 * SPEED_OF_SOUND * 100;
+                float dist2 = time2 * SPEED_OF_SOUND * 100;
+                float dist3 = time3 * SPEED_OF_SOUND * 100;
+
                 printf("====== MÉDIANES (mesure %d) ======\n", measurement_count);
                 //printf("RAW   :: SAT1: %u | SAT2: %u | SAT3: %u\n", sat1->echo_duration, sat2->echo_duration, sat3->echo_duration);
                 printf("TIME  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
-                printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
-                printf("MÉDIAN:: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", median_delta1, median_delta2, median_delta3);
+                //printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
+                printf("MEDIAN:: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", median_delta1, median_delta2, median_delta3);
 
                 // Calcul de la position avec les médianes
                 Point T = find_intersection(&S1, &S2, &S3, dist1, dist2, dist3);
                 printf("Position: %.2f %.2f\n", T.x, T.y);
 
-                //printf("Dist:: SAT1: %.4f | SAT2: %.4f | SAT3: %.4f\n", d1, d2, d3);
+                printf("DISTANCES :: SAT1: %.2f cm | SAT2: %.2f cm | SAT3: %.2f cm\n", dist1, dist2, dist3);
                 printf("================================\n");
             } else {
                 printf("Remplissage FIFO: %d/%d mesures\n", fifo_delta1.count, FIFO_SIZE);
