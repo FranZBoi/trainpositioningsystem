@@ -35,6 +35,19 @@ void EINT3_IRQHandler(void) {
 			instance->echo_end = time_current();
 		}
 	}
+
+	uint32_t rise = LPC_GPIOINT->IO0IntStatR;
+	uint32_t fall = LPC_GPIOINT->IO0IntStatF;
+
+	if (rise != 0) {
+		LPC_GPIOINT->IO0IntClr = rise;
+		printf("Error: Unregistered interruption EINT3 catched and quittanced (rise: %d)\n", rise);
+	}
+
+	if (fall != 0) {
+		LPC_GPIOINT->IO0IntClr = fall;
+		printf("Error: Unregistered interruption EINT3 catched and quittanced (fall: %d)\n", rise);
+	}
 }
 
 rcwl_instance *rcwl_init(uint32_t echo_pin, uint32_t trigger_pin) {
@@ -83,8 +96,20 @@ void rcwl_trigger_off(rcwl_instance *instance) {
 	LPC_GPIO0->FIOCLR |= 1 << instance->trigger_pin;
 }
 
-void rcwl_wait(rcwl_instance *instance) {
+void rcwl_trigger(rcwl_instance *instance) {
+	rcwl_trigger_on(instance);
+	delay_us(10);
+	rcwl_trigger_off(instance);
+}
 
-	while (instance->echo_end <= 0) { __WFI(); }
+bool rcwl_wait(rcwl_instance *instance) {
+
+	uint32_t time = time_current();
+
+	uint32_t max_time = time + RCWL_WAIT_TIMEOUT;
+
+	while (instance->echo_end <= 0 && time_current() < max_time) { ; }
+
+	return instance->echo_end <= 0;
 }
 

@@ -76,31 +76,42 @@ int main(void) {
     rcwl_instance *sat1 = rcwl_init(3, 2);
     rcwl_instance *sat2 = rcwl_init(22, 21);
     rcwl_instance *sat3 = rcwl_init(28, 27);
+
     rcwl_instance *satTerm = rcwl_init(9, 8);
 
     Point S1 = {10, 16.5};
     Point S2 = {15, 5.2};
     Point S3 = {4.5, 5};
-    bool getted = false;
 
     while(1)
     {
-        getted = false;
+        rcwl_reset(sat1);
+        rcwl_reset(sat2);
+        rcwl_reset(sat3);
+        rcwl_reset(satTerm);
+
         rcwl_trigger_on(sat1);
         rcwl_trigger_on(sat2);
         rcwl_trigger_on(sat3);
+        rcwl_trigger_on(satTerm);
+
         delay_us(10);
+
+        rcwl_trigger_off(satTerm);
         rcwl_trigger_off(sat1);
         rcwl_trigger_off(sat2);
         rcwl_trigger_off(sat3);
-        rcwl_trigger_on(satTerm);
-        delay_us(10);
-        rcwl_trigger_off(satTerm);
 
         // Wait for echo mesure
-        rcwl_wait(sat1);
-        rcwl_wait(sat2);
-        rcwl_wait(sat3);
+        bool sat1_status = rcwl_wait(sat1);
+        bool sat2_status = rcwl_wait(sat2);
+        bool sat3_status = rcwl_wait(sat3);
+
+        if (sat1_status || sat2_status || sat3_status) {
+        	printf("Error: Sat waits timeout (SAT1: %d | SAT2: %d | SAT3: %d)\n", sat1_status, sat2_status, sat3_status);
+        	delay_ms(1000);
+        	continue;
+        }
 
         sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
         sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
@@ -111,7 +122,6 @@ int main(void) {
         float val_sat3 = sat3->echo_duration;
 
         if (val_sat1 < VAL_MAX && val_sat2 < VAL_MAX && val_sat3 < VAL_MAX) {
-            getted = true;
 
     		float time1 = sat1->echo_duration; // en us
     		float time2 = sat2->echo_duration;
@@ -132,11 +142,7 @@ int main(void) {
 			printf("================================\n");
         }
 
-        if (getted) {
-            delay_ms(500);
-        } else {
-            delay_ms(100);
-        }
+        delay_ms(500);
     }
     return 0;
 }
