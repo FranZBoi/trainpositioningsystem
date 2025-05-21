@@ -73,9 +73,9 @@ float fifo_median(FifoBuffer* buffer) {
 
 int main(void) {
     time_init();
-    rcwl_instance *sat1 = rcwl_init(3, 2);
-    rcwl_instance *sat2 = rcwl_init(22, 21);
-    rcwl_instance *sat3 = rcwl_init(28, 27);
+    rcwl_instance *sat1 = rcwl_init(21, 28);
+    rcwl_instance *sat2 = rcwl_init(22, 4);
+    rcwl_instance *sat3 = rcwl_init(27, 3);
 
     rcwl_instance *satTerm = rcwl_init(9, 8);
 
