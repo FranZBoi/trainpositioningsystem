@@ -5,6 +5,7 @@
  *      Author: tomandrivet
  */
 #include "stdlib.h"
+#include <stdio.h>
 #include "LPC17xx.h"
 #include "time.h"
 #include "RCWL.h"
