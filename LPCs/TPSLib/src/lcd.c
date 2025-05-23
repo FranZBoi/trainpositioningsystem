@@ -180,13 +180,16 @@ void lcd_draw_letter(char c, uint8_t type, uint16_t off, uint16_t x, uint16_t y,
 void lcd_draw_letter_callback(char c, uint8_t type, uint16_t off, uint16_t x, uint16_t y, uint16_t (*colorLetter)(uint16_t, uint16_t)) {
 	yOffset = y;
 	colorLetterFunction = colorLetter;
-
+	int larg = 0;
+	int haut = 0;
+	int offset = 0;
+	int decal = 0;
 	switch (type) {
 		case 1:
-			int larg = SmallFont[0];
-			int haut = SmallFont[1];
-			int offset = SmallFont[2];
-			int decal = off * larg;
+			larg = SmallFont[0];
+			haut = SmallFont[1];
+			offset = SmallFont[2];
+			decal = off * larg;
 			letterOffset = c - offset;
 			xOffset = x + decal;
 			lcd_set_cursor_x(x + decal, x + larg + decal);
