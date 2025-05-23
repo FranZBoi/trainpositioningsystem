@@ -19,6 +19,8 @@
 
 #define UNIT_TICKS TICKS_IN_US
 
+#define RESOLUTION 10 // in us
+
 // Initialize SysTick and Timer0
 void time_init(void);
 
