@@ -11,7 +11,7 @@
 static volatile uint32_t systick_counter = 0;
 
 void SysTick_Handler() {
-	systick_counter += 10;
+	systick_counter += RESOLUTION;
 }
 
 uint32_t time_current() {
@@ -31,7 +31,7 @@ void time_init(void) {
 	 * UNIT_TICKS is for timers like timer0, it's divided by 4 by default
 	 * So we multiply by 4 to restore initial timing
 	 */
-	SysTick_Config(10 * UNIT_TICKS * 4);
+	SysTick_Config(RESOLUTION * UNIT_TICKS * 4);
 /*
 	LPC_TIM0->TC = 0;
 	LPC_TIM0->TCR = 1;
