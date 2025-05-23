@@ -73,9 +73,9 @@ float fifo_median(FifoBuffer* buffer) {
 
 int main(void) {
     time_init();
-    rcwl_instance *sat1 = rcwl_init(3, 2);
-    rcwl_instance *sat2 = rcwl_init(22, 21);
-    rcwl_instance *sat3 = rcwl_init(28, 27);
+    rcwl_instance *sat1 = rcwl_init(21, 28);
+    rcwl_instance *sat2 = rcwl_init(22, 4);
+    rcwl_instance *sat3 = rcwl_init(27, 3);
 
     rcwl_instance *satTerm = rcwl_init(9, 8);
 
@@ -132,8 +132,8 @@ int main(void) {
 			float dist3 = time3 * SPEED_OF_SOUND;
 
 			printf("====== Valeurs ======\n");
-			printf("RAW   :: SAT1: %u | SAT2: %u | SAT3: %u\n", sat1->echo_duration, sat2->echo_duration, sat3->echo_duration);
-			printf("TIME  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
+			printf("RAW   :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
+			printf("Dist  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", dist1, dist2, dist3);
 			//printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
 
 			Point T = find_intersection_tdoa(&S1, &S2, &S3, dist1, dist2, dist3);
