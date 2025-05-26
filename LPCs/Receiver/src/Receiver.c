@@ -73,11 +73,11 @@ float fifo_median(FifoBuffer* buffer) {
 
 int main(void) {
     time_init();
-    rcwl_instance *sat1 = rcwl_init(21, 28);
-    rcwl_instance *sat2 = rcwl_init(22, 4);
-    rcwl_instance *sat3 = rcwl_init(27, 3);
+    rcwl_instance *sat1 = rcwl_init(27, 28);
+    rcwl_instance *sat2 = rcwl_init(21, 0);
+    rcwl_instance *sat3 = rcwl_init(22, 0);
 
-    rcwl_instance *satTerm = rcwl_init(9, 8);
+    rcwl_instance *satTerm = rcwl_init(3, 0);
 
     Point S1 = {10, 16.5};
     Point S2 = {15, 5.2};
@@ -91,16 +91,10 @@ int main(void) {
         rcwl_reset(satTerm);
 
         rcwl_trigger_on(sat1);
-        rcwl_trigger_on(sat2);
-        rcwl_trigger_on(sat3);
-        rcwl_trigger_on(satTerm);
 
         delay_us(10);
 
-        rcwl_trigger_off(satTerm);
         rcwl_trigger_off(sat1);
-        rcwl_trigger_off(sat2);
-        rcwl_trigger_off(sat3);
 
         // Wait for echo mesure
         bool sat1_status = rcwl_wait(sat1);
