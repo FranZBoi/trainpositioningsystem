@@ -7,6 +7,9 @@
 #include <uart.h>
 #include <canopen.h>
 #include <callback.h>
+#include <lcd.h>
+
+#include "gui.h"
 
 #define TRAIN_UID 72
 
@@ -118,13 +121,15 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
 int main(void) {
 
 	time_init();
-
+	lcd_init();
 	canopen_init();
 
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
 	callback_register(CANOPEN_PDO_CALLBACK, &can_receive_pdo);
 	callback_register(CANOPEN_HEARTBEAT_CALLBACK, &can_receive_hb);
 	callback_register(CANOPEN_NMT_CALLBACK, &can_receive_nmt);
+
+	tps_gui_init();
 
     while(1) {
     }
