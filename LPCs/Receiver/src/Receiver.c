@@ -136,7 +136,8 @@ int main(void) {
 			printf("Dist  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", dist1, dist2, dist3);
 			//printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
 
-			Point T = find_intersection_tdoa(&S1, &S2, &S3, dist1, dist2, dist3);
+			Point T;
+			trilateration_2d(S1, S2, S3, dist1, dist2, dist3, &T);
 
 			printf("Position TDOA: (%.2f, %.2f) cm\n", T.x, T.y);
 			printf("================================\n");
