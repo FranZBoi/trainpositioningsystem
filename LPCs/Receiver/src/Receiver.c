@@ -103,16 +103,10 @@ int main(void) {
         rcwl_reset(satTerm);
 
         rcwl_trigger_on(sat1);
-        rcwl_trigger_on(sat2);
-        rcwl_trigger_on(sat3);
-        rcwl_trigger_on(satTerm);
 
         delay_us(10);
 
-        rcwl_trigger_off(satTerm);
         rcwl_trigger_off(sat1);
-        rcwl_trigger_off(sat2);
-        rcwl_trigger_off(sat3);
 
         // Wait for echo mesure
         bool sat1_status = rcwl_wait(sat1);
