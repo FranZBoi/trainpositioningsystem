@@ -83,7 +83,8 @@ int main(void) {
 
     time_init();
 
-	canopen_init();
+    can_config(LPC_CAN2, 250000);
+	canopen_init(LPC_CAN2);
 
     rcwl_instance *sat1 = rcwl_init(27, 28);
     rcwl_instance *sat2 = rcwl_init(21, 0);
