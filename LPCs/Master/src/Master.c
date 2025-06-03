@@ -119,7 +119,7 @@ int main(void) {
 
 	time_init();
 
-	canopen_init();
+	canopen_init(LPC_CAN1);
 
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
 	callback_register(CANOPEN_PDO_CALLBACK, &can_receive_pdo);

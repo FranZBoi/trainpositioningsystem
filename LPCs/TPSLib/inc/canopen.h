@@ -67,6 +67,8 @@
 
 #define NO_DATA 0x0 // Not really usefull but autocomment the code
 
+#define TYPE_NOR 0
+
 typedef enum {
 	STATE_INVALID = 0xFF,
     STATE_PREOP = 0x7F,
@@ -81,6 +83,6 @@ void canopen_send_sdo_answer_read(uint8_t node_id, uint8_t data_size, uint16_t i
 void canopen_send_sdo_error(uint8_t node_id, uint16_t index, uint8_t subindex);
 void canopen_send_pdo(uint8_t node_id, uint8_t data_size, uint8_t *data);
 void canopen_send_NMT(uint8_t cmd, uint8_t node_id);
-void canopen_init(void);
+void canopen_init(LPC_CAN_TypeDef *can);
 
 #endif /* CANOPEN_H_ */
