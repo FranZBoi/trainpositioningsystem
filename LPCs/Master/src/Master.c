@@ -121,8 +121,8 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
 int main(void) {
 
 	time_init();
-	lcd_init();
-	canopen_init();
+
+	canopen_init(LPC_CAN1);
 
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
 	callback_register(CANOPEN_PDO_CALLBACK, &can_receive_pdo);

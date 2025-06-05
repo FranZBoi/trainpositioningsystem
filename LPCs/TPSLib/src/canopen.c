@@ -17,6 +17,8 @@
     #error "Cannot determine system endianness"
 #endif
 
+LPC_CAN_TypeDef *can;
+
 void canopen_send_heartbeat(uint8_t node_id, canopen_state_t heartbeat_state) {
 	can_msg_t msg = {
 	        .id = COB_ID_HEARTBEAT + node_id,
@@ -26,7 +28,7 @@ void canopen_send_heartbeat(uint8_t node_id, canopen_state_t heartbeat_state) {
 	};
 	memset(&msg.data[0], 0, sizeof(msg.data)); // set all bytes of data at 0
 	msg.data[0] = (TOGGLE_HEARTBEAT | heartbeat_state);
-	can_send(&msg);
+	can_send(can, &msg);
 }
 
 void send_sdo(uint16_t COB_ID, uint8_t node_id, uint8_t type, uint8_t rtr, uint8_t dlc, uint8_t data_size, uint8_t cmd, uint16_t index, uint8_t subindex, uint8_t *data) {
@@ -51,7 +53,7 @@ void send_sdo(uint16_t COB_ID, uint8_t node_id, uint8_t type, uint8_t rtr, uint8
         memcpy(&msg.data[4], data, data_size);
     }
 
-	can_send(&msg);
+	can_send(can, &msg);
 }
 
 void canopen_send_sdo_write(uint8_t node_id, uint8_t data_size, uint16_t index, uint8_t subindex, uint8_t *data) {
@@ -100,7 +102,7 @@ void canopen_send_pdo(uint8_t node_id, uint8_t data_size, uint8_t *data) {
 		msg.data[i] = data[i];
 	}
 
-	can_send(&msg);
+	can_send(can, &msg);
 }
 
 void canopen_send_NMT(uint8_t cmd, uint8_t node_id) {
@@ -113,7 +115,7 @@ void canopen_send_NMT(uint8_t cmd, uint8_t node_id) {
 	memset(&msg.data[0], 0, sizeof(msg.data));
 	msg.data[0] = cmd;
 	msg.data[1] = node_id;
-	can_send(&msg);
+	can_send(can, &msg);
 }
 
 void can_receive(uint32_t flag, void *data, uint32_t data_len) {
@@ -137,6 +139,8 @@ void can_receive(uint32_t flag, void *data, uint32_t data_len) {
 	}
 }
 
-void canopen_init(void) {
+void canopen_init(LPC_CAN_TypeDef *can_l) {
+	can = can_l;
+
 	callback_register(CAN_CALLBACK, &can_receive);
 }
