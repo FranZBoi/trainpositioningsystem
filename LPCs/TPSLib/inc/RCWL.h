@@ -19,6 +19,8 @@ typedef struct {
 	uint32_t echo_duration;
 } rcwl_instance;
 
+void setflag(uint8_t f);
+uint8_t getflag();
 rcwl_instance *rcwl_init(uint32_t echo_pin, uint32_t trigger_pin);
 
 void rcwl_reset(rcwl_instance *instance);
