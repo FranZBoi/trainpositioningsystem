@@ -8,6 +8,8 @@
 #include "RCWL.h"
 #include "canopen.h"
 
+#define SAT_QUANTITY 3 // Nombre de satellites dans la constellation
+
 // Définitions pour le buffer circulaire FIFO
 #define FIFO_SIZE 10
 
@@ -86,97 +88,177 @@ int main(void) {
     can_config(LPC_CAN2, 250000);
 	canopen_init(LPC_CAN2);
 
-    rcwl_instance *sat1 = rcwl_init(21, 28);
-    rcwl_instance *sat2 = rcwl_init(22, 0);
-    rcwl_instance *sat3 = rcwl_init(27, 0);
+//    rcwl_instance *sat1 = rcwl_init(27, 28);
+//    rcwl_instance *sat2 = rcwl_init(21, 0);
+//    rcwl_instance *sat3 = rcwl_init(22, 0);
 
-    Point S1 = {56, 25};
-	Point S2 = {94, 76};
-	Point S3 = {37, 79};
+//    Point S1 = {54.5, 6};
+//    Point S2 = {2, 23};
+//    Point S3 = {57, 50};
 
-	uint8_t found = 0;
-	uint8_t not_found_count = 0;
+	rcwl_instance *satellites[SAT_QUANTITY];
+	Point sat_positions[SAT_QUANTITY];
 
-	LPC_GPIO0->FIODIR |= 1 << 3;
+    satellites[0] = rcwl_init(27, 28);
+    sat_positions[0] = (Point){54.5, 6};
+
+    satellites[1] = rcwl_init(21, 0);
+    sat_positions[1] = (Point){2, 23};
+
+    satellites[2] = rcwl_init(22, 0);
+    sat_positions[2] = (Point){57, 50};
 
     while(1)
     {
-        rcwl_reset(sat1);
-        rcwl_reset(sat2);
-        rcwl_reset(sat3);
+    	for (int i; i < SAT_QUANTITY; i++) {
+    		rcwl_reset(satellites[i]);
+    	}
+//        rcwl_reset(sat1);
+//        rcwl_reset(sat2);
+//        rcwl_reset(sat3);
 
-    	LPC_GPIO0->FIOSET = 1 << 3;
-        rcwl_trigger_on(sat1);
-
+        rcwl_trigger_on(satellites[0]); // sat1
         delay_us(10);
-
-        rcwl_trigger_off(sat1);
-
-        uint32_t old = time_current();
+        rcwl_trigger_off(satellites[0]);
 
         // Wait for echo mesure
-        bool sat1_status = rcwl_wait(sat1);
-        bool sat2_status = rcwl_wait(sat2);
-        bool sat3_status = rcwl_wait(sat3);
+//        bool sat1_status = rcwl_wait(sat1);
+//        bool sat2_status = rcwl_wait(sat2);
+//        bool sat3_status = rcwl_wait(sat3);
 
-        if (not_found_count >= 10) {
-        	not_found_count = 0;
-        	found = 0;
+//        if (sat1_status || sat2_status || sat3_status) {
+//        	printf("Error: Sat waits timeout (SAT1: %d | SAT2: %d | SAT3: %d)\n", sat1_status, sat2_status, sat3_status);
+//        	delay_ms(1000);
+//        	continue;
+//        }
+
+        bool status[SAT_QUANTITY];
+		bool any_timeout = false;
+
+		for (int i = 0; i < SAT_QUANTITY; i++) {
+			status[i] = rcwl_wait(satellites[i]);
+			if (status[i]) {
+				any_timeout = true;
+			}
+		}
+
+		if (any_timeout) {
+			printf("Error: Sat waits timeout");
+			for (int i = 0; i < SAT_QUANTITY; i++) {
+				printf(" | SAT%d: %d", i + 1, status[i]);
+			}
+			printf("\n");
+			delay_ms(1000);
+			continue;
+		}
+
+//        sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
+//        sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
+//        sat3->echo_duration = (sat3->echo_end - sat3->echo_start);
+//
+//        float val_sat1 = sat1->echo_duration;
+//        float val_sat2 = sat2->echo_duration;
+//        float val_sat3 = sat3->echo_duration;
+
+        float echo_durations[SAT_QUANTITY];
+        float distances[SAT_QUANTITY];
+
+        for (int i = 0; i < SAT_QUANTITY; i++) {
+            satellites[i]->echo_duration = (satellites[i]->echo_end - satellites[i]->echo_start);
+            echo_durations[i] = satellites[i]->echo_duration;
         }
 
-        if (sat1_status || sat2_status || sat3_status) {
-        	printf("Error: Sat waits timeout (SAT1: %d | SAT2: %d | SAT3: %d)\n", sat1_status, sat2_status, sat3_status);
-        	not_found_count++;
-        	delay_ms(1000);
-        	continue;
+        // Compter le nombre de valeurs valides
+        int valid_count = 0;
+        for (int i = 0; i < SAT_QUANTITY; i++) {
+            if (echo_durations[i] < VAL_MAX) {
+                valid_count++;
+            }
         }
 
-        found = 1;
 
-        sat1->echo_duration = (sat1->echo_end - sat1->echo_start);
-        sat2->echo_duration = (sat2->echo_end - sat2->echo_start);
-        sat3->echo_duration = (sat3->echo_end - sat3->echo_start);
+        if (valid_count >= 3) {
 
-        float val_sat1 = sat1->echo_duration;
-        float val_sat2 = sat2->echo_duration;
-        float val_sat3 = sat3->echo_duration;
+//    		float time1 = sat1->echo_duration; // en us
+//    		float time2 = sat2->echo_duration;
+//    		float time3 = sat3->echo_duration;
+//
+//			float dist1 = time1 * SPEED_OF_SOUND;
+//			float dist2 = time2 * SPEED_OF_SOUND;
+//			float dist3 = time3 * SPEED_OF_SOUND;
 
-        if (val_sat1 < VAL_MAX && val_sat2 < VAL_MAX && val_sat3 < VAL_MAX) {
+        	// Calcul des distances pour les valeurs valides
+			for (int i = 0; i < SAT_QUANTITY; i++) {
+				if (echo_durations[i] < VAL_MAX) {
+					float time_us = echo_durations[i]; // en us
+					distances[i] = time_us * SPEED_OF_SOUND;
+				} else {
+					distances[i] = -1; // Marquer comme invalide
+				}
+			}
 
-    		float time1 = sat1->echo_duration; // en us
-    		float time2 = sat2->echo_duration;
-    		float time3 = sat3->echo_duration;
-
-			float dist1 = time1 * SPEED_OF_SOUND;
-			float dist2 = time2 * SPEED_OF_SOUND;
-			float dist3 = time3 * SPEED_OF_SOUND;
+			// Trouver les 3 premiers satellites avec des valeurs valides
+			int valid_indices[3];
+			int found = 0;
+			for (int i = 0; i < SAT_QUANTITY && found < 3; i++) {
+				if (echo_durations[i] < VAL_MAX) {
+					valid_indices[found] = i;
+					found++;
+				}
+			}
 
 			Point T;
-			trilateration_2d(S1, S2, S3, dist1, dist2, dist3, &T);
+//			trilateration_2d(S1, S2, S3, dist1, dist2, dist3, &T);
+
+            trilateration_2d(sat_positions[valid_indices[0]],
+                           sat_positions[valid_indices[1]],
+                           sat_positions[valid_indices[2]],
+                           distances[valid_indices[0]],
+                           distances[valid_indices[1]],
+                           distances[valid_indices[2]], &T);
 
 			point_can_t can_point;
 			can_point.x = (int16_t)T.x * 100;
 			can_point.y = (int16_t)T.y * 100;
 
+//			printf("====== Valeurs ======\n");
+//			printf("RAW   :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
+//			printf("Dist  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", dist1, dist2, dist3);
+//			//printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
+//			printf("Position TDOA: (%.2f, %.2f) cm\n", can_point.x/100.0f, can_point.y/100.0f);
+//			printf("================================\n");
+
 			printf("====== Valeurs ======\n");
-			printf("RAW   :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", val_sat1, val_sat2, val_sat3);
-			printf("Dist  :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", dist1, dist2, dist3);
-			//printf("Delta :: SAT1: %0.2f | SAT2: %0.2f | SAT3: %0.2f\n", delta1, delta2, delta3);
+			printf("RAW   ::");
+			for (int i = 0; i < SAT_QUANTITY; i++) {
+				if (echo_durations[i] < VAL_MAX) {
+					printf(" SAT%d: %0.2f |", i + 1, echo_durations[i]);
+				} else {
+					printf(" SAT%d: TIMEOUT |", i + 1);
+				}
+			}
+			printf("\n");
+
+			printf("Dist  ::");
+			for (int i = 0; i < SAT_QUANTITY; i++) {
+				if (distances[i] >= 0) {
+					printf(" SAT%d: %0.2f |", i + 1, distances[i]);
+				} else {
+					printf(" SAT%d: --- |", i + 1);
+				}
+			}
+			printf("\n");
+
+			printf("Satellites utilisés: SAT%d, SAT%d, SAT%d\n",
+				   valid_indices[0] + 1, valid_indices[1] + 1, valid_indices[2] + 1);
+
 			printf("Position TDOA: (%.2f, %.2f) cm\n", can_point.x/100.0f, can_point.y/100.0f);
 			printf("================================\n");
 
-			//canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
+			canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
         }
 
-        uint32_t derive = (time_current() - old) / 1000;
-
-        /*if (!found)
-        	delay_ms(100);
-        else*/
-
-    	delay_ms(200);
-    	LPC_GPIO0->FIOCLR = 1 << 3;
-		delay_ms(300);
+        delay_ms(500);
     }
     return 0;
 }

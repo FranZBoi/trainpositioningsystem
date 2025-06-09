@@ -14,6 +14,7 @@ static rcwl_instance rcwls[20];
 static uint32_t rcwls_index = 0;
 
 void EINT3_IRQHandler(void) {
+
 	for (uint32_t i = 0; i < rcwls_index; i++) {
 		rcwl_instance *instance = &rcwls[i];
 

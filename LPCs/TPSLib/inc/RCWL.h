@@ -9,7 +9,7 @@
 #define RCWL_H_
 #include <stdbool.h>
 
-#define RCWL_WAIT_TIMEOUT 40000 // in us
+#define RCWL_WAIT_TIMEOUT 100000 // in us
 
 typedef struct {
 	uint32_t echo_pin;
