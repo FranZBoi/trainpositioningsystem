@@ -12,24 +12,8 @@
 
 static rcwl_instance rcwls[20];
 static uint32_t rcwls_index = 0;
-static uint8_t flag = 0;
-
-uint8_t getflag() {
-	return flag;
-}
-
-void setflag(uint8_t f) {
-	flag = f;
-}
 
 void EINT3_IRQHandler(void) {
-	uint32_t r = LPC_GPIOINT->IO0IntStatR >> 22;
-
-	if (r & 1) {
-		LPC_GPIOINT->IO0IntClr = 1 << 22;
-		flag = 1;
-		return;
-	}
 
 	for (uint32_t i = 0; i < rcwls_index; i++) {
 		rcwl_instance *instance = &rcwls[i];
