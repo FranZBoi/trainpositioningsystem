@@ -9,6 +9,7 @@
 
 tps_gui_state_t gui_state = {0};
 
+
 // Draw aiguillage buttons A1-A15
 void tps_gui_draw_aiguillage_buttons(void) {
     char button_text[4];
@@ -316,7 +317,6 @@ void tps_gui_draw_full(void) {
 // Initialize GUI
 void tps_gui_init(void) {
     lcd_init();
-
     // Initialize default state
     memset(&gui_state, 0, sizeof(gui_state));
     gui_state.system_running = false;
