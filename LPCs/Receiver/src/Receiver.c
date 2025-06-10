@@ -9,7 +9,7 @@
 #include "canopen.h"
 #include "callback.h"
 
-#define SAT_QUANTITY 3 // Nombre de satellites dans la constellation
+#define SAT_QUANTITY 6 // Nombre de satellites dans la constellation
 
 // Définitions pour le buffer circulaire FIFO
 #define FIFO_SIZE 10
@@ -107,7 +107,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 			any_timeout = true;
 		}
 	}
-
+/*
 	if (any_timeout) {
 		printf("Warn: Sat waits timeout");
 		for (int i = 0; i < SAT_QUANTITY; i++) {
@@ -115,7 +115,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 		}
 		printf("\n");
 	}
-
+*/
 	if (valid_count >= 3) {
 
 		float distances[SAT_QUANTITY];
@@ -157,7 +157,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 		printf("RAW   ::");
 		for (int i = 0; i < SAT_QUANTITY; i++) {
 			if (status[i]) {
-				printf(" SAT%d: %0.2f |", i + 1, satellites[i]->echo_duration);
+				printf(" SAT%d: %d |", i + 1, satellites[i]->echo_duration);
 			} else {
 				printf(" SAT%d: TIMEOUT |", i + 1);
 			}
@@ -196,13 +196,22 @@ int main(void) {
 	//canopen_init(LPC_CAN2);
 
     satellites[0] = rcwl_init(27, 28);
-    sat_positions[0] = (Point){54.5, 6};
+    sat_positions[0] = (Point){40, 13.5};
 
     satellites[1] = rcwl_init(21, 0);
-    sat_positions[1] = (Point){2, 23};
+    sat_positions[1] = (Point){7, 75};
 
     satellites[2] = rcwl_init(22, 0);
-    sat_positions[2] = (Point){57, 50};
+    sat_positions[2] = (Point){76, 70};
+
+    satellites[3] = rcwl_init(3, 0);
+    sat_positions[3] = (Point){110, 134};
+
+    satellites[4] = rcwl_init(26, 0);
+    sat_positions[4] = (Point){141, 75};
+
+    satellites[5] = rcwl_init(2, 0);
+    sat_positions[5] = (Point){113, 12};
 
     callback_register(TIMER0_MR0_CALLBACK, timer_callback);
 
