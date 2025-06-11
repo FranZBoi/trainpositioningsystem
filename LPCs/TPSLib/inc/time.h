@@ -19,8 +19,6 @@
 
 #define UNIT_TICKS TICKS_IN_US
 
-#define RESOLUTION 10 // in us
-
 // Initialize SysTick and Timer0
 void time_init(void);
 
@@ -33,10 +31,14 @@ void delay_us(uint32_t wait);
 // Delay execution for specified ms
 void delay_ms(uint32_t wait);
 
-// Get current value of Timer0 in ticks
-uint32_t timer0_current();
+// Get current value of Timer in ticks
+uint32_t timer_current(LPC_TIM_TypeDef *time);
 
-// Reset Timer0 to zero
-void timer0_reset();
+// Reset Timer to zero
+void timer_reset(LPC_TIM_TypeDef *time);
+
+void timer_init_mr0(LPC_TIM_TypeDef *time, float hz);
+
+void timer_set_mr0(LPC_TIM_TypeDef *time, float hz);
 
 #endif /* TIME_H_ */
