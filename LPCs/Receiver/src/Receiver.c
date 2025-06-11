@@ -11,9 +11,6 @@
 
 #define SAT_QUANTITY 6 // Nombre de satellites dans la constellation
 
-// Définitions pour le buffer circulaire FIFO
-#define FIFO_SIZE 10
-
 #define SPEED_OF_SOUND 0.0343 // en cm/us
 
 #define REFRESH_HZ 2
@@ -24,63 +21,6 @@ typedef struct {
 	int16_t x;
 	int16_t y;
 } point_can_t;
-
-typedef struct {
-    float values[FIFO_SIZE];
-    int head;
-    int count;
-    bool is_full;
-} FifoBuffer;
-
-// Initialisation du buffer FIFO
-void fifo_init(FifoBuffer* buffer) {
-    buffer->head = 0;
-    buffer->count = 0;
-    buffer->is_full = false;
-    memset(buffer->values, 0.0f, sizeof(buffer->values));
-}
-
-// Ajout d'une valeur dans le buffer FIFO
-void fifo_add(FifoBuffer* buffer, float value) {
-    buffer->values[buffer->head] = value;
-    buffer->head = (buffer->head + 1) % FIFO_SIZE;
-
-    if (buffer->count < FIFO_SIZE) {
-        buffer->count++;
-    }
-
-    if (buffer->count == FIFO_SIZE) {
-        buffer->is_full = true;
-    }
-}
-
-// Fonction de comparaison pour qsort
-int compare_floats(const void* a, const void* b) {
-    float fa = *(const float*)a;
-    float fb = *(const float*)b;
-    return (fa > fb) - (fa < fb);
-}
-
-// Calcul de la médiane des valeurs dans le buffer FIFO
-float fifo_median(FifoBuffer* buffer) {
-    if (buffer->count == 0) return 0.0f;
-
-    // Copie du buffer pour le tri
-    float sorted[FIFO_SIZE];
-    memcpy(sorted, buffer->values, buffer->count * sizeof(float));
-
-    // Tri du tableau copié
-    qsort(sorted, buffer->count, sizeof(float), compare_floats);
-
-    // Calcul de la médiane
-    if (buffer->count % 2 == 0) {
-        // Nombre pair d'éléments
-        return (sorted[buffer->count/2 - 1] + sorted[buffer->count/2]) / 2.0f;
-    } else {
-        // Nombre impair d'éléments
-        return sorted[buffer->count/2];
-    }
-}
 
 rcwl_instance *satellites[SAT_QUANTITY];
 Point sat_positions[SAT_QUANTITY];
@@ -96,6 +36,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 
 	bool status[SAT_QUANTITY] = {0};
 	bool any_timeout = false;
+
 	// Compter le nombre de valeurs valides
 	int valid_count = 0;
 
@@ -180,7 +121,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 		printf("Position TDOA: (%.2f, %.2f) cm\n", can_point.x / 100.0f, can_point.y / 100.0f);
 		printf("================================\n");
 
-		//canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
+		canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
 	} else {
 		printf("Error: Not enough sats\n");
 	}
@@ -192,26 +133,31 @@ int main(void) {
 
     time_init();
 
-    //can_config(LPC_CAN2, 250000);
-	//canopen_init(LPC_CAN2);
+    can_config(LPC_CAN2, 250000);
+	canopen_init(LPC_CAN2);
+
+    // chaine 1 premier = 1
+    // chaine 1 milieu = 2
+    // dernier = 3
+    //
 
     satellites[0] = rcwl_init(27, 28);
-    sat_positions[0] = (Point){40, 13.5};
+    sat_positions[0] = (Point){73.5, 69.5};
 
     satellites[1] = rcwl_init(21, 0);
-    sat_positions[1] = (Point){7, 75};
+    sat_positions[1] = (Point){8.5, 75};
 
     satellites[2] = rcwl_init(22, 0);
-    sat_positions[2] = (Point){76, 70};
+    sat_positions[2] = (Point){40.5, 12.5};
 
     satellites[3] = rcwl_init(3, 0);
-    sat_positions[3] = (Point){110, 134};
+    sat_positions[3] = (Point){112, 13.5};
 
     satellites[4] = rcwl_init(26, 0);
-    sat_positions[4] = (Point){141, 75};
+    sat_positions[4] = (Point){143, 74};
 
     satellites[5] = rcwl_init(2, 0);
-    sat_positions[5] = (Point){113, 12};
+    sat_positions[5] = (Point){109, 131};
 
     callback_register(TIMER0_MR0_CALLBACK, timer_callback);
 
