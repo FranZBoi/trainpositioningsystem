@@ -5,22 +5,37 @@
 
 #include <time.h>
 #include <uart.h>
+#include <can.h>
 #include <canopen.h>
 #include <callback.h>
 #include <lcd.h>
+#include <circular_buffer.h>
 
 #include "gui.h"
 #include "config_gui.h"
 
 #define TRAIN_UID 72
 
+#define NODE_ID 0x42
+
+typedef struct {
+	int16_t x;
+	int16_t y;
+} point_can_t;
+
+uart_instance_t uart0;
+struct circbuf buf;
+
 void can_receive_nmt(uint32_t flag, void *data, uint32_t data_len) {
 
+	callback_ack(CANOPEN_NMT_CALLBACK);
 }
 
 void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
 
-	uart_send(inst)
+	circbuf_put_array(&buf, data, sizeof(point_can_t));
+
+	uart_send(&uart0);
 
 	callback_ack(CANOPEN_PDO_CALLBACK);
 }
@@ -93,6 +108,7 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 	else{
 		send_sdo_error(NODE_ID, index, subindex);
 	}*/
+	callback_ack(CANOPEN_SDO_CALLBACK);
 }
 
 void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
@@ -120,12 +136,21 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
 
     previous_status = status;
     heartbeat_received = true;*/
+	callback_ack(CANOPEN_HEARTBEAT_CALLBACK);
 }
 
 int main(void) {
 
 	time_init();
+/*
+	uart0.port = (LPC_UART_TypeDef *)LPC_UART0;
+	uart0.tx_rx_routing_0 = 0b0101 << 4;
+	uart0.buf = &buf;
 
+	uart_init(&uart0, 115200);*/
+
+
+    can_config(LPC_CAN1, 250000);
 	canopen_init(LPC_CAN1);
 
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
@@ -134,10 +159,11 @@ int main(void) {
 	callback_register(CANOPEN_NMT_CALLBACK, &can_receive_nmt);
 
 	//tps_gui_init();
-	gui_init();
-	gui_main_loop();
+	//gui_init();
+	//gui_main_loop();
 
     while(1) {
+    	callback_manage();
     }
 
     return 0;
