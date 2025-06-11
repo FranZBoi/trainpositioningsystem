@@ -20,6 +20,9 @@ void can_receive_nmt(uint32_t flag, void *data, uint32_t data_len) {
 
 void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
 
+	uart_send(inst)
+
+	callback_ack(CANOPEN_PDO_CALLBACK);
 }
 
 // Pas besoin de verifier si le message est bien dedie au slave (node-id) car deja fait dans la callback dispatcheuse
