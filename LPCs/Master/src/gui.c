@@ -496,12 +496,3 @@ AiguillageState get_aiguillage_state(int aiguillage_index) {
 int get_vitesse(void) {
     return gui_state.can_state.vitesse;
 }
-
-// Boucle principale du GUI
-void gui_main_loop(void) {
-    while(1) {
-        handle_navigation();
-        // Petit délai pour éviter les lectures trop rapides
-        for(volatile int i = 0; i < 50000; i++);
-    }
-}

@@ -67,7 +67,9 @@ def uart_reader_thread(port: str, queue_out: queue.Queue):
 
     while True:
         data = ser.read(struct_size)
+        print(data)
         if len(data) < struct_size:
+            print(f"Wrong size: {len(data)}")
             continue
         try:
             x_raw, y_raw = struct.unpack(struct_format, data)

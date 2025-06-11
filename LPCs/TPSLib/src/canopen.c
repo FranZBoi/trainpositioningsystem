@@ -137,6 +137,8 @@ void can_receive(uint32_t flag, void *data, uint32_t data_len) {
 		default:
 			break;
 	}
+
+	callback_ack(CAN_CALLBACK);
 }
 
 void canopen_init(LPC_CAN_TypeDef *can_l) {
