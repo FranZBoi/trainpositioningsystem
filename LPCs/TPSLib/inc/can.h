@@ -10,6 +10,8 @@
 
 #include "LPC17xx.h"
 
+#define CAN_WAIT_TIMEOUT 1000000 // in us
+
 typedef struct {
 uint32_t id;
 uint8_t rtr;

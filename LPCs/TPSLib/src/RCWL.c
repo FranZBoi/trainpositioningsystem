@@ -35,6 +35,7 @@ void EINT3_IRQHandler(void) {
 			LPC_GPIOINT->IO0IntClr = 1 << instance->echo_pin;
 
 			instance->echo_end = time_current();
+			return;
 		}
 	}
 
@@ -112,6 +113,8 @@ bool rcwl_wait(rcwl_instance *instance) {
 
 	while (instance->echo_end <= 0 && time_current() < max_time) { ; }
 
-	return instance->echo_end <= 0;
+	instance->echo_duration = instance->echo_end - instance->echo_start;
+
+	return instance->echo_duration < RCWL_WAIT_TIMEOUT;
 }
 
