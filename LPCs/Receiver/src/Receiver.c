@@ -14,8 +14,7 @@
 #define SPEED_OF_SOUND 0.0343 // en cm/us
 
 #define REFRESH_HZ 2
-
-#define NODE_ID 0x42
+#define HEARBEAT_PERIOD_HZ 1
 
 typedef struct {
 	int16_t x;
@@ -25,7 +24,11 @@ typedef struct {
 rcwl_instance *satellites[SAT_QUANTITY];
 Point sat_positions[SAT_QUANTITY];
 
-void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
+canopen_state_t heartbeat_state = STATE_OPERATIONAL;
+
+void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
+	if (heartbeat_state != STATE_OPERATIONAL) return;
+
 	for (int i = 0; i < SAT_QUANTITY; i++) {
 		rcwl_reset(satellites[i]);
 	}
@@ -35,7 +38,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 	rcwl_trigger_off(satellites[0]);
 
 	bool status[SAT_QUANTITY] = {0};
-	bool any_timeout = false;
+	//bool any_timeout = false;
 
 	// Compter le nombre de valeurs valides
 	int valid_count = 0;
@@ -45,7 +48,7 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 		if (status[i]) {
 			valid_count++;
 		} else {
-			any_timeout = true;
+			//any_timeout = true;
 		}
 	}
 /*
@@ -129,6 +132,103 @@ void timer_callback(uint32_t flag, void *data, uint32_t data_len) {
 	callback_ack(TIMER0_MR0_CALLBACK);
 }
 
+void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
+
+	//circbuf_put_array(&buf, data, sizeof(point_can_t));
+
+	//uart_send(&uart0);
+
+	callback_ack(CANOPEN_PDO_CALLBACK);
+}
+
+// Pas besoin de verifier si le message est bien dedie au slave (node-id) car deja fait dans la callback dispatcheuse
+void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
+	/*uint16_t index = (can_received_msg.data[1] | (can_received_msg.data[2] << 8)); // little endian
+	uint8_t subindex = can_received_msg.data[3];
+	int32_t i_value = 0;
+	uint32_t u_value = 0;
+	int8_t expected_size = -1;
+
+	od_entry_t *entry = get_entry(&object_dictionary, index, subindex);
+	if (NULL == entry){
+		send_sdo_error(NODE_ID, index, subindex);
+		return;
+	}
+
+	switch (can_received_msg.data[0]) {
+		case SDO_WRITE_COMMAND_1:
+			expected_size = 1;
+			break;
+		case SDO_WRITE_COMMAND_2:
+			expected_size = 2;
+			break;
+		case SDO_WRITE_COMMAND_3:
+			expected_size = 3;
+			break;
+		case SDO_WRITE_COMMAND_4:
+			expected_size = 4;
+			break;
+		case SDO_REQUEST_READ_CMD:
+			expected_size = 0;
+		default:
+			break;
+	}
+	// Write
+	if (expected_size > 0){
+		if (entry->size != expected_size){
+			send_sdo_error(NODE_ID, index, subindex);
+			return;
+		}
+		for (int i = 0; i < expected_size; i++) {
+			if (entry->is_signed){
+				i_value |= (can_received_msg.data[SDO_MAX_DATA_SIZE + i] << (8 * i));
+			}
+			else{
+				u_value |= (can_received_msg.data[SDO_MAX_DATA_SIZE + i] << (8 * i));
+			}
+		}
+		if (entry->is_signed){
+			if (!master_update_entry(entry, (void *)&i_value)){
+				send_sdo_error(NODE_ID, index, subindex);
+				return;
+			}
+		}else{
+			if (!master_update_entry(entry, (void *)&u_value)){
+				send_sdo_error(NODE_ID, index, subindex);
+				return;
+			}
+		}
+
+		send_sdo_answer_write(NODE_ID, index, subindex);
+	}else if (!expected_size){ // READ - only slave
+		uint8_t temp[4]; // use only if big-endian
+		uint8_t *data = get_entry_le_bytes(entry, temp);
+		send_sdo_answer_read(NODE_ID, entry->size, index, subindex, data);
+	}
+	// Don't know the command
+	else{
+		send_sdo_error(NODE_ID, index, subindex);
+	}*/
+	callback_ack(CANOPEN_SDO_CALLBACK);
+}
+
+void can_receive_nmt(uint32_t flag, void *data, uint32_t data_len) {
+	can_msg_t can_received_msg = *(can_msg_t *)data;
+	if (((can_received_msg.data[1] == NODE_ID) || (can_received_msg.data[1] == BROADCAST_ID)) &&
+			(can_received_msg.data[0] == CODE_FUNC_NMT_ENTER_OP) &&
+			(heartbeat_state != STATE_OPERATIONAL)){
+		heartbeat_state = STATE_OPERATIONAL;
+	}
+	callback_ack(CANOPEN_NMT_CALLBACK);
+}
+
+void can_send_hb(uint32_t flag, void *data, uint32_t data_len) {
+	canopen_send_heartbeat(NODE_ID, heartbeat_state);
+	callback_ack(TIMER1_MR0_CALLBACK);
+}
+
+
+
 int main(void) {
 
     time_init();
@@ -159,11 +259,19 @@ int main(void) {
     satellites[5] = rcwl_init(2, 0);
     sat_positions[5] = (Point){109, 131};
 
-    callback_register(TIMER0_MR0_CALLBACK, timer_callback);
+    callback_register(TIMER0_MR0_CALLBACK, can_send_pdo);
+    callback_register(TIMER1_MR0_CALLBACK, can_send_hb);
+
+	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
+	callback_register(CANOPEN_PDO_CALLBACK, &can_receive_pdo);
+	callback_register(CANOPEN_NMT_CALLBACK, &can_receive_nmt);
 
     timer_reset(LPC_TIM0);
     timer_init_mr0(LPC_TIM0, REFRESH_HZ);
+    timer_reset(LPC_TIM1);
+    timer_init_mr0(LPC_TIM1, HEARBEAT_PERIOD_HZ);
     NVIC_EnableIRQ(TIMER0_IRQn);
+    NVIC_EnableIRQ(TIMER1_IRQn);
 
     while(1) {
     	callback_manage();

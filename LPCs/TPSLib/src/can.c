@@ -62,7 +62,6 @@ void can_check_interrupt(LPC_CAN_TypeDef *can, uint32_t status, uint32_t trigger
 }
 
 void CAN_IRQHandler(void) {
-
 	if (can1_enabled)
 		can_check_interrupt(LPC_CAN1, LPC_CAN1->ICR, 1);
 
