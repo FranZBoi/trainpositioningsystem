@@ -9,7 +9,6 @@
 #include <callback.h>
 #include <lcd.h>
 
-#include "gui.h"
 #include "config_gui.h"
 
 #define TRAIN_UID 72
@@ -130,7 +129,6 @@ int main(void) {
 	callback_register(CANOPEN_HEARTBEAT_CALLBACK, &can_receive_hb);
 	callback_register(CANOPEN_NMT_CALLBACK, &can_receive_nmt);
 
-	//tps_gui_init();
 	gui_init();
 	gui_main_loop();
 
