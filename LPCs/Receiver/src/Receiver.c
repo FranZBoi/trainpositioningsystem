@@ -16,6 +16,10 @@
 #define REFRESH_HZ 2
 #define HEARBEAT_PERIOD_HZ 1
 
+#define TO_Q14_1(x) ((int16_t)((x) * 10.0)) // Add pos in dictionnary
+#define FROM_Q14_1(x_q14) (((double)(x_q14)) / 10.0) // Get pos from dictionnary
+#define Q14_1_TO_CM(x_q14) ((int16_t)((FROM_Q14_1(x_q14)) * 10.0))  // Get pos in cm from dictionnary
+
 typedef struct {
 	int16_t x;
 	int16_t y;
@@ -24,7 +28,59 @@ typedef struct {
 rcwl_instance *satellites[SAT_QUANTITY];
 Point sat_positions[SAT_QUANTITY];
 
+od_tab_t object_dictionary = {.current_size = 0};
 canopen_state_t heartbeat_state = STATE_OPERATIONAL;
+
+typedef struct {
+    uint8_t node_id;
+    uint16_t freq;
+
+    struct {
+        double x;
+        double y;
+        uint8_t trigger;
+        uint8_t echo;
+    } satellites[6];
+} canopen_vars_t;
+
+canopen_vars_t canopen_vars = {
+    .node_id = NODE_ID,
+    .freq = REFRESH_HZ, // Hz
+    .satellites = {
+        {SAT0_POS_X, SAT0_POS_Y, SAT0_TRIG, SAT0_ECHO},
+        {SAT1_POS_X, SAT1_POS_Y, SAT1_TRIG, SAT1_ECHO},
+        {SAT2_POS_X, SAT2_POS_Y, SAT2_TRIG, SAT2_ECHO},
+        {SAT3_POS_X, SAT3_POS_Y, SAT3_TRIG, SAT3_ECHO},
+        {SAT4_POS_X, SAT4_POS_Y, SAT4_TRIG, SAT4_ECHO},
+        {SAT5_POS_X, SAT5_POS_Y, SAT5_TRIG, SAT5_ECHO}
+    }
+};
+
+
+bool init_dictionary(void) {
+    bool res = true;
+
+    // Entrées globales
+    res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_PIN, OD_ACCESS_RO, SIGNE_NODE_ID, &canopen_vars.node_id);
+    res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &canopen_vars.freq);
+
+    for (int i = 0; i < NB_SATELLITE; i++) {
+        uint16_t idx = INDEX_SAT0 + i;
+
+        int16_t x_q14 = TO_Q14_1(canopen_vars.satellites[i].x);
+        int16_t y_q14 = TO_Q14_1(canopen_vars.satellites[i].y);
+
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &x_q14);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &y_q14);
+
+        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].echo);
+    }
+
+    return res;
+}
+
+
 
 void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 	if (heartbeat_state != STATE_OPERATIONAL) return;
@@ -239,7 +295,16 @@ int main(void) {
     // chaine 1 premier = 1
     // chaine 1 milieu = 2
     // dernier = 3
-    //
+
+	if (!init_dictionary()){
+		fprintf(stderr, "Init dictionary error.\n");
+		return EXIT_FAILURE;
+	}
+
+	/* Get value
+	od_entry_t *entry = get_entry(&object_dictionary, INDEX_SAT1, SUBIDX_POS_X);
+	double x = FROM_Q14_1(entry->value.u_val);
+	*/
 
     satellites[0] = rcwl_init(27, 28);
     sat_positions[0] = (Point){73.5, 69.5};
