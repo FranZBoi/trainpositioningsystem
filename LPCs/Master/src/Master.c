@@ -11,7 +11,7 @@
 #include <lcd.h>
 #include <circular_buffer.h>
 
-#include "config_gui.h"
+#include "gui.h"
 
 #define TRAIN_UID 72
 

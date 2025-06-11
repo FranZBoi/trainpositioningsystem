@@ -6,7 +6,7 @@
 #ifdef __USE_CMSIS
 #include "LPC17xx.h"
 #endif
-#include "config_gui.h"
+#include "gui.h"
 #include "lcd.h"
 #include <stdio.h>
 #include <string.h>
