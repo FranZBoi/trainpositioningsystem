@@ -1,329 +1,507 @@
 /*
- * gui.c - Version corrigée
- *
- *  Created on: May 30, 2025
- *      Author: rofyrs
+ * config_gui.c - Interface principale avec CAN et configuration satellites
+ * Contrôle via joystick et boutons
  */
 
-#include "gui.h"
+#ifdef __USE_CMSIS
+#include "LPC17xx.h"
+#endif
+#include "config_gui.h"
+#include "lcd.h"
+#include <stdio.h>
+#include <string.h>
 
-tps_gui_state_t gui_state = {0};
-
-
-// Draw aiguillage buttons A1-A15
-void tps_gui_draw_aiguillage_buttons(void) {
-    char button_text[4];
-    uint16_t x, y;
-    uint8_t row, col;
-
-    for (uint8_t i = 0; i < 15; i++) {
-        row = i / 5;
-        col = i % 5;
-        x = 20 + col * 45;  // Plus d'espace entre boutons
-        y = 50 + row * 35;  // Plus d'espace entre rangées
-
-        // Choose color based on state
-        uint8_t r, g, b;
-        if (gui_state.aiguillage_states[i]) {
-            // Open state - green
-            r = 0; g = 200; b = 0;
-        } else {
-            // Closed state - red
-            r = 200; g = 0; b = 0;
-        }
-
-        // Draw button background
-        lcd_draw_color(r, g, b, x, x + BUTTON_WIDTH, y, y + BUTTON_HEIGHT);
-
-        // Draw button border (noir)
-        lcd_draw_rectangle(0, 0, 0, x, x + BUTTON_WIDTH, y, y + BUTTON_HEIGHT);
-
-        // Draw button text (BLANC sur fond coloré)
-        sprintf(button_text, "A%d", i + 1);
-        lcd_draw_str(button_text, 1, x + 2, y + 8, 255, 255, 255);
+// État global du GUI
+static GuiState gui_state = {
+    .current_page = PAGE_HOME_CAN,
+    .can_state = {
+        .aiguillages = {AIGUILLAGE_FERME}, // Initialise tous à fermé
+        .vitesse = DEFAULT_VITESSE,
+        .current_aiguillage = 0,
+        .vitesse_mode = 0,
+        .vitesse_modified = 0
+    },
+    .satellite_state = {
+        .satellites = {{0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+        .current_satellite = 0,
+        .current_axis = 0,
+        .config_mode = 0,
+        .increment_type = DEFAULT_INCREMENT,
+        .config_modified = 0
     }
+};
+
+// Fonctions de lecture du joystick
+int read_joystick_x(void) {
+    if (!(LPC_GPIO1->FIOPIN & JOYSTICK_mSW_E_PIN)) return 1;   // Est
+    if (!(LPC_GPIO1->FIOPIN & JOYSTICK_mSW_O_PIN)) return -1;  // Ouest
+    return 0;
 }
 
-// Draw control buttons (Vi, x, x, x, x)
-void tps_gui_draw_control_buttons(void) {
-    uint16_t y = 190;
+int read_joystick_y(void) {
+    if (!(LPC_GPIO1->FIOPIN & JOYSTICK_mSW_N_PIN)) return 1;   // Nord
+    if (!(LPC_GPIO1->FIOPIN & JOYSTICK_mSW_S_PIN)) return -1;  // Sud
+    return 0;
+}
 
-    // Vi (Speed) button
-    if (gui_state.speed_selector_active) {
-        lcd_draw_color(255, 255, 0, 20, 65, y, y + BUTTON_HEIGHT); // Yellow when active
+int read_joystick_center(void) {
+    return !(LPC_GPIO1->FIOPIN & JOYSTICK_mSW_C_PIN);
+}
+
+// Lecture des switchs pour déterminer l'incrément
+IncrementType read_increment_switches(void) {
+    // Tous les switches à 0 => aucun appui
+    if (!IS_SW_ZERO() && !IS_SW_ONE() && !IS_SW_TWO() && !IS_SW_THREE()) {
+        return DEFAULT_INCREMENT;
+    }
+
+    // Sinon, on retourne le premier switch actif (logique directe : 1 = pressé)
+    if (IS_SW_ZERO()) return INCREMENT_1;
+    if (IS_SW_ONE()) return INCREMENT_5;
+    if (IS_SW_TWO()) return INCREMENT_10;
+    if (IS_SW_THREE()) return INCREMENT_100;
+
+    // Par sécurité je renvoie l'ancienne valeur
+    return gui_state.satellite_state.increment_type;
+}
+
+// Accès à la valeur flottante
+float get_increment_value(IncrementType type) {
+    if (type < 0 || type >= INCREMENT_COUNT) {
+        return increment_values[DEFAULT_INCREMENT]; // Valeur par défaut
+    }
+    return increment_values[type];
+}
+
+// Fonctions utilitaires pour les aiguillages
+const char* get_aiguillage_text(AiguillageState state) {
+    return (state == AIGUILLAGE_OUVERT) ? "OUVERT" : "FERME";
+}
+
+void get_aiguillage_color(AiguillageState state, int is_selected, int* r, int* g, int* b) {
+    if (is_selected) {
+        // Couleur de sélection (jaune)
+        *r = 255; *g = 255; *b = 0;
+    } else if (state == AIGUILLAGE_OUVERT) {
+        // Ouvert = vert
+        *r = 0; *g = 255; *b = 0;
     } else {
-        lcd_draw_color(150, 150, 150, 20, 65, y, y + BUTTON_HEIGHT); // Gray when inactive
-    }
-    lcd_draw_rectangle(0, 0, 0, 20, 65, y, y + BUTTON_HEIGHT);
-    lcd_draw_str("Vi", 1, 25, y + 8, 0, 0, 0);  // Texte NOIR
-
-    // Speed value display (sur fond gris clair)
-    lcd_draw_color(200, 200, 200, 70, 120, y, y + BUTTON_HEIGHT);
-    lcd_draw_rectangle(0, 0, 0, 70, 120, y, y + BUTTON_HEIGHT);
-    char speed_text[8];
-    sprintf(speed_text, "%d%%", gui_state.speed);
-    lcd_draw_str(speed_text, 1, 75, y + 8, 0, 0, 0);  // Texte NOIR
-
-    // X buttons (placeholder for future functionality)
-    for (uint8_t i = 1; i < 4; i++) {
-        uint16_t x = 120 + i * 45;
-        lcd_draw_color(200, 200, 200, x, x + BUTTON_WIDTH, y, y + BUTTON_HEIGHT);
-        lcd_draw_rectangle(0, 0, 0, x, x + BUTTON_WIDTH, y, y + BUTTON_HEIGHT);
-        lcd_draw_str("x", 1, x + 12, y + 8, 0, 0, 0);  // Texte NOIR
+        // Fermé = rouge
+        *r = 255; *g = 0; *b = 0;
     }
 }
 
-// Draw train selection buttons
-void tps_gui_draw_train_selection(void) {
-    uint16_t y = 240;
-    uint16_t base_x = 30;
-
-    // Background for train selection area
-    lcd_draw_color(100, 100, 100, 20, 220, y - 5, y + 50);
-    lcd_draw_rectangle(0, 0, 0, 20, 220, y - 5, y + 50);
-
-    // Label "TRAINS" en blanc
-    lcd_draw_str("TRAINS:", 1, 25, y - 20, 255, 255, 255);
-
-    for (uint8_t i = 0; i < 3; i++) {
-        uint16_t x = base_x + i * 60;
-
-        // Highlight selected train
-        if (gui_state.selected_train == i) {
-            lcd_draw_color(255, 255, 0, x, x + TRAIN_BUTTON_WIDTH, y, y + 35); // Jaune si sélectionné
-        } else {
-            lcd_draw_color(180, 180, 180, x, x + TRAIN_BUTTON_WIDTH, y, y + 35); // Gris sinon
-        }
-
-        // Draw border
-        lcd_draw_rectangle(0, 0, 0, x, x + TRAIN_BUTTON_WIDTH, y, y + 35);
-
-        // Draw train number (texte NOIR)
-        char train_text[4];
-        sprintf(train_text, "T%d", i + 1);
-        lcd_draw_str(train_text, 1, x + 15, y + 10, 0, 0, 0);
-    }
+// Fonctions utilitaires d'affichage
+void clear_status_zone(void) {
+    lcd_draw_rectangle(0, 0, 0, STATUS_ZONE_X, STATUS_ZONE_X + STATUS_ZONE_W,
+                      STATUS_ZONE_Y, STATUS_ZONE_Y + STATUS_ZONE_H);
 }
+void draw_mode_status(const char* mode, int is_selected) {
+    clear_status_zone();
+    char buffer[50];
+    sprintf(buffer, "Mode: %s", mode);
 
-// Draw start/stop button
-void tps_gui_draw_start_stop(void) {
-    uint16_t y = 290;
-
-    if (gui_state.system_running) {
-        // Green for running
-        lcd_draw_color(0, 200, 0, 20, 220, y, y + START_STOP_HEIGHT);
-        lcd_draw_str("RUNNING", 2, 70, y + 10, 255, 255, 255);  // Texte BLANC
+    if (is_selected) {
+        lcd_draw_str(buffer, 1, STATUS_ZONE_X, STATUS_ZONE_Y, 255, 255, 0); // Jaune si sélectionné
     } else {
-        // Red for stopped
-        lcd_draw_color(200, 0, 0, 20, 220, y, y + START_STOP_HEIGHT);
-        lcd_draw_str("STOPPED", 2, 65, y + 10, 255, 255, 255);  // Texte BLANC
-    }
-
-    // Border
-    lcd_draw_rectangle(0, 0, 0, 20, 220, y, y + START_STOP_HEIGHT);
-}
-
-// Draw speed selector (when active)
-void tps_gui_draw_speed_selector(void) {
-    if (!gui_state.speed_selector_active) return;
-
-    // Draw speed selector background
-    lcd_draw_color(240, 240, 240, 60, 180, 120, 200);
-    lcd_draw_rectangle(0, 0, 0, 60, 180, 120, 200);
-
-    // Title "SPEED"
-    lcd_draw_str("SPEED", 1, 90, 125, 0, 0, 0);
-
-    // Draw speed bar background (gris)
-    lcd_draw_color(150, 150, 150, 70, 170, 140, 155);
-    lcd_draw_rectangle(0, 0, 0, 70, 170, 140, 155);
-
-    // Draw speed bar (bleu)
-    uint16_t bar_width = (gui_state.speed * 95) / 100; // Scale to 95 pixels max
-    if (bar_width > 0) {
-        lcd_draw_color(0, 0, 255, 72, 72 + bar_width, 142, 153);
-    }
-
-    // Draw speed value
-    char speed_text[8];
-    sprintf(speed_text, "%d%%", gui_state.speed);
-    lcd_draw_str(speed_text, 1, 105, 165, 0, 0, 0);  // Texte NOIR
-
-    // Draw close button (X rouge)
-    lcd_draw_color(200, 0, 0, 150, 170, 125, 140);
-    lcd_draw_rectangle(0, 0, 0, 150, 170, 125, 140);
-    lcd_draw_str("X", 1, 157, 130, 255, 255, 255);  // X en BLANC
-}
-
-// Handle touch input
-void tps_gui_handle_touch(uint16_t x, uint16_t y) {
-    // Check aiguillage buttons (A1-A15)
-    if (y >= 50 && y <= 185) {  // Ajusté pour nouvelle taille
-        for (uint8_t i = 0; i < 15; i++) {
-            uint8_t row = i / 5;
-            uint8_t col = i % 5;
-            uint16_t btn_x = 20 + col * 45;  // Ajusté
-            uint16_t btn_y = 50 + row * 35;  // Ajusté
-
-            if (x >= btn_x && x <= btn_x + BUTTON_WIDTH &&
-                y >= btn_y && y <= btn_y + BUTTON_HEIGHT) {
-                on_aiguillage_clicked(i);
-                return;
-            }
-        }
-    }
-
-    // Check speed button
-    if (x >= 20 && x <= 65 && y >= 190 && y <= 220) {
-        on_speed_clicked();
-        return;
-    }
-
-    // Check train selection
-    if (y >= 240 && y <= 275) {
-        for (uint8_t i = 0; i < 3; i++) {
-            uint16_t btn_x = 30 + i * 60;
-            if (x >= btn_x && x <= btn_x + TRAIN_BUTTON_WIDTH) {
-                on_train_selected(i);
-                return;
-            }
-        }
-    }
-
-    // Check start/stop button
-    if (x >= 20 && x <= 220 && y >= 290 && y <= 330) {
-        on_start_stop_clicked();
-        return;
-    }
-
-    // Check speed selector (if active)
-    if (gui_state.speed_selector_active) {
-        if (x >= 60 && x <= 180 && y >= 120 && y <= 200) {
-            // Close button
-            if (x >= 150 && x <= 170 && y >= 125 && y <= 140) {
-                gui_state.speed_selector_active = false;
-                tps_gui_draw_full();
-                return;
-            }
-            // Speed bar
-            if (x >= 70 && x <= 170 && y >= 140 && y <= 155) {
-                uint8_t new_speed = ((x - 72) * 100) / 95;  // Ajusté pour nouvelle taille
-                if (new_speed > 100) new_speed = 100;
-                on_speed_changed(new_speed);
-                return;
-            }
-        }
+        lcd_draw_str(buffer, 1, STATUS_ZONE_X, STATUS_ZONE_Y + LINE_HEIGHT, 0, 255, 255); // Cyan sinon
     }
 }
 
-// Callback implementations
-void on_aiguillage_clicked(uint8_t aiguillage_num) {
-    // Toggle aiguillage state
-    gui_state.aiguillage_states[aiguillage_num] = !gui_state.aiguillage_states[aiguillage_num];
+void draw_aiguillage_state(int aiguillage_num, AiguillageState state, int is_selected, int x, int y) {
+    char buffer[20];
+    int r, g, b;
 
-    // TODO: Send CAN message to CS3 for aiguillage control
-    // Example: send_can_aiguillage_command(aiguillage_num + 1, gui_state.aiguillage_states[aiguillage_num]);
-
-    // Redraw only the aiguillage buttons
-    tps_gui_draw_aiguillage_buttons();
+    sprintf(buffer, "A%d:%s", aiguillage_num + 1, get_aiguillage_text(state));
+    get_aiguillage_color(state, is_selected, &r, &g, &b);
+    lcd_draw_str(buffer, 1, x, y, r, g, b);
 }
 
-void on_train_selected(uint8_t train_num) {
-    gui_state.selected_train = train_num;
+// Initialisation du GUI
+void gui_init(void) {
+    // Configuration des pins du joystick comme GPIO
+    LPC_PINCON->PINSEL3 &= ~JOYSTICK_ALL_AXES;
+    LPC_PINCON->PINMODE3 &= ~JOYSTICK_ALL_AXES;
 
-    // TODO: Send CAN message for train selection
-    // Example: send_can_train_select(train_num + 1);
+    // Configuration des boutons avec interruptions
+    set_btn_interruption();
 
-    // Redraw train selection
-    tps_gui_draw_train_selection();
-}
-
-void on_speed_changed(uint8_t new_speed) {
-    gui_state.speed = new_speed;
-
-    // TODO: Send CAN message for speed control
-    // Example: send_can_speed_command(gui_state.selected_train + 1, new_speed);
-
-    // Redraw speed selector and control buttons
-    tps_gui_draw_speed_selector();
-    tps_gui_draw_control_buttons();
-}
-
-void on_start_stop_clicked(void) {
-    gui_state.system_running = !gui_state.system_running;
-
-    // TODO: Send CAN message to start/stop CS3 system
-    // Example: send_can_system_control(gui_state.system_running);
-
-    // Redraw start/stop button
-    tps_gui_draw_start_stop();
-}
-
-void on_speed_clicked(void) {
-    gui_state.speed_selector_active = !gui_state.speed_selector_active;
-
-    if (gui_state.speed_selector_active) {
-        tps_gui_draw_speed_selector();
-    } else {
-        tps_gui_draw_full();
-    }
-}
-
-// Utility functions for external control
-void tps_gui_set_aiguillage_state(uint8_t aiguillage_num, bool state) {
-    if (aiguillage_num < 15) {
-        gui_state.aiguillage_states[aiguillage_num] = state;
-        tps_gui_draw_aiguillage_buttons();
-    }
-}
-
-void tps_gui_set_system_state(bool running) {
-    gui_state.system_running = running;
-    tps_gui_draw_start_stop();
-}
-
-uint8_t tps_gui_get_selected_train(void) {
-    return gui_state.selected_train;
-}
-
-uint8_t tps_gui_get_speed(void) {
-    return gui_state.speed;
-}
-
-bool tps_gui_get_system_state(void) {
-    return gui_state.system_running;
-}
-
-// Draw the complete GUI
-void tps_gui_draw_full(void) {
-    // Clear background (gris clair)
-    lcd_draw_background(220, 220, 220);
-
-    // Draw TPS title (NOIR sur fond clair)
-    lcd_draw_str("TPS - CS3 CONTROL", 2, 30, 10, 0, 0, 0);
-
-    // Draw all components
-    tps_gui_draw_aiguillage_buttons();
-    tps_gui_draw_control_buttons();
-    tps_gui_draw_train_selection();
-    tps_gui_draw_start_stop();
-
-    // Draw speed selector if active
-    if (gui_state.speed_selector_active) {
-        tps_gui_draw_speed_selector();
-    }
-}
-
-// Initialize GUI
-void tps_gui_init(void) {
+    // Initialisation de l'écran LCD
     lcd_init();
-    // Initialize default state
-    memset(&gui_state, 0, sizeof(gui_state));
-    gui_state.system_running = false;
-    gui_state.speed = 0;
-    gui_state.selected_train = 0;
-    gui_state.speed_selector_active = false;
 
-    // Draw initial interface
-    tps_gui_draw_full();
+    // Affichage initial
+    draw_current_screen();
+}
+
+// Dessiner l'écran selon la page courante
+void draw_current_screen(void) {
+    if (gui_state.current_page == PAGE_HOME_CAN) {
+        draw_can_screen();
+    } else {
+        draw_config_screen();
+    }
+}
+
+// Dessiner l'écran CAN (page d'accueil)
+void draw_can_screen(void) {
+    char buffer[50];
+    CanPageState* can = &gui_state.can_state;
+
+    // Effacer l'écran (fond noir)
+    lcd_draw_background(0, 0, 0);
+
+    // Titre
+    lcd_draw_str("Controle CAN", 1, MARGIN_LEFT, TITLE_Y, 255, 255, 255);
+
+    // Afficher les aiguillages (3 colonnes de 5)
+    for (int i = 0; i < MAX_AIGUILLAGES; i++) {
+        int col = i / CAN_AIGUILLAGE_ROWS;
+        int row = i % CAN_AIGUILLAGE_ROWS;
+        int x_pos = CAN_AIGUILLAGE_START_X + col * CAN_AIGUILLAGE_COL_WIDTH;
+        int y_pos = CAN_AIGUILLAGE_START_Y + row * CAN_AIGUILLAGE_ROW_HEIGHT;
+
+        int is_selected = (i == can->current_aiguillage && !can->vitesse_mode);
+        draw_aiguillage_state(i, can->aiguillages[i], is_selected, x_pos, y_pos);
+    }
+
+    // Afficher la vitesse
+    sprintf(buffer, "Vitesse: %d", can->vitesse);
+    if (can->vitesse_mode) {
+        lcd_draw_str(buffer, 1, MARGIN_LEFT, CAN_VITESSE_Y, 255, 255, 0); // Jaune si sélectionné
+    } else {
+        lcd_draw_str(buffer, 1, MARGIN_LEFT, CAN_VITESSE_Y, 255, 255, 255);
+    }
+
+    // Boutons d'action
+    lcd_draw_str("Bouton A: Envoyer CAN", 1, MARGIN_LEFT, CAN_BUTTONS_Y, 0, 255, 255);
+    lcd_draw_str("Bouton B: Config Satellites", 1, MARGIN_LEFT, CAN_BUTTONS_Y + LINE_HEIGHT, 0, 255, 255);
+
+    // Instructions et mode
+    if (can->vitesse_mode) {
+        draw_mode_status("Vitesse", 1);
+    } else {
+        draw_mode_status("Aiguillages", 1);
+    }
+}
+
+// Dessiner l'écran de configuration satellites
+void draw_config_screen(void) {
+    char buffer[80];
+    SatellitePageState* sat = &gui_state.satellite_state;
+
+    // Effacer l'écran (fond noir)
+    lcd_draw_background(0, 0, 0);
+
+    // Titre
+    lcd_draw_str("Configuration Satellites", 1, MARGIN_LEFT, TITLE_Y, 255, 255, 255);
+
+    // Mettre à jour le type d'incrément depuis les switchs
+    sat->increment_type = read_increment_switches();
+
+    // Afficher le type d'incrément actuel
+    sprintf(buffer, "Increment: %.1f", get_increment_value(sat->increment_type));
+    lcd_draw_str(buffer, 1, MARGIN_LEFT, SAT_INCREMENT_Y, 255, 0, 255);
+
+    // Afficher les 6 satellites
+    for (int i = 0; i < MAX_SATELLITES; i++) {
+        int y_pos = SAT_LIST_START_Y + i * SAT_ROW_HEIGHT;
+
+        // Nom du satellite
+        sprintf(buffer, "Sat %d:", i + 1);
+
+        // Couleur selon la sélection
+        if (i == sat->current_satellite) {
+            lcd_draw_str(buffer, 1, SAT_NAME_X, y_pos, 0, 255, 0); // Vert si sélectionné
+        } else {
+            lcd_draw_str(buffer, 1, SAT_NAME_X, y_pos, 255, 255, 255); // Blanc sinon
+        }
+
+        // Coordonnées X
+        sprintf(buffer, "X:%.1f", sat->satellites[i].x);
+        if (i == sat->current_satellite && sat->current_axis == 0 && sat->config_mode) {
+            lcd_draw_str(buffer, 1, SAT_COORD_X_X, y_pos, 255, 255, 0); // Jaune si en cours de modification
+        } else {
+            lcd_draw_str(buffer, 1, SAT_COORD_X_X, y_pos, 255, 255, 255);
+        }
+
+        // Coordonnées Y
+        sprintf(buffer, "Y:%.1f", sat->satellites[i].y);
+        if (i == sat->current_satellite && sat->current_axis == 1 && sat->config_mode) {
+            lcd_draw_str(buffer, 1, SAT_COORD_Y_X, y_pos, 255, 255, 0); // Jaune si en cours de modification
+        } else {
+            lcd_draw_str(buffer, 1, SAT_COORD_Y_X, y_pos, 255, 255, 255);
+        }
+    }
+    // Instructions en bas selon le mode
+    if (sat->config_mode) {
+        draw_mode_status("Modification", 1);
+    } else {
+        draw_mode_status("Navigation", 1);
+    }
+}
+
+// Traitement de la navigation pour la page CAN
+void handle_can_navigation(void) {
+    static int last_joy_x = 0, last_joy_y = 0, last_joy_center = 0;
+    CanPageState* can = &gui_state.can_state;
+
+    int joy_x = read_joystick_x();
+    int joy_y = read_joystick_y();
+    int joy_center = read_joystick_center();
+
+    if (can->vitesse_mode) {
+        // Mode vitesse
+        if (joy_y == 1 && last_joy_y != 1) {
+            can->vitesse = (can->vitesse < MAX_VITESSE) ? can->vitesse + VITESSE_STEP : MAX_VITESSE;
+            can->vitesse_modified = 1;
+            draw_can_screen();
+        }
+        if (joy_y == -1 && last_joy_y != -1) {
+            can->vitesse = (can->vitesse > MIN_VITESSE) ? can->vitesse - VITESSE_STEP : MIN_VITESSE;
+            can->vitesse_modified = 1;
+            draw_can_screen();
+        }
+    } else {
+        // Mode aiguillages
+        if (joy_y == 1 && last_joy_y != 1) {
+            can->current_aiguillage = (can->current_aiguillage > 0) ?
+                                     can->current_aiguillage - 1 : MAX_AIGUILLAGES - 1;
+            draw_can_screen();
+        }
+        if (joy_y == -1 && last_joy_y != -1) {
+            can->current_aiguillage = (can->current_aiguillage < MAX_AIGUILLAGES - 1) ?
+                                     can->current_aiguillage + 1 : 0;
+            draw_can_screen();
+        }
+        if (joy_x != 0 && last_joy_x == 0) {
+            // Basculer l'état de l'aiguillage sélectionné
+            can->aiguillages[can->current_aiguillage] =
+                (can->aiguillages[can->current_aiguillage] == AIGUILLAGE_FERME) ?
+                AIGUILLAGE_OUVERT : AIGUILLAGE_FERME;
+            draw_can_screen();
+        }
+    }
+
+    if (joy_center == 1 && last_joy_center != 1) {
+        // Basculer entre mode aiguillages et vitesse
+        can->vitesse_mode = !can->vitesse_mode;
+        draw_can_screen();
+    }
+
+    last_joy_x = joy_x;
+    last_joy_y = joy_y;
+    last_joy_center = joy_center;
+}
+
+// Traitement de la navigation pour la page satellites
+void handle_satellite_navigation(void) {
+    static int last_joy_x = 0, last_joy_y = 0, last_joy_center = 0;
+    SatellitePageState* sat = &gui_state.satellite_state;
+
+    int joy_x = read_joystick_x();
+    int joy_y = read_joystick_y();
+    int joy_center = read_joystick_center();
+
+    // Mettre à jour l'incrément depuis les switchs
+    IncrementType old_increment = sat->increment_type;
+    sat->increment_type = read_increment_switches();
+
+    // Redessiner si l'incrément a changé
+    if (old_increment != sat->increment_type) {
+        draw_config_screen();
+    }
+
+    float increment = get_increment_value(sat->increment_type);
+
+    if (joy_y == 1 && last_joy_y != 1) {
+        if (!sat->config_mode) {
+            // Navigation entre satellites
+            sat->current_satellite = (sat->current_satellite > 0) ?
+                                    sat->current_satellite - 1 : MAX_SATELLITES - 1;
+            draw_config_screen();
+        } else {
+            // Modification de la valeur
+            if (sat->current_axis == 0) {
+                sat->satellites[sat->current_satellite].x += increment;
+            } else {
+                sat->satellites[sat->current_satellite].y += increment;
+            }
+            sat->config_modified = 1;
+            draw_config_screen();
+        }
+    }
+
+    if (joy_y == -1 && last_joy_y != -1) {
+        if (!sat->config_mode) {
+            // Navigation entre satellites
+            sat->current_satellite = (sat->current_satellite < MAX_SATELLITES - 1) ?
+                                    sat->current_satellite + 1 : 0;
+            draw_config_screen();
+        } else {
+            // Modification de la valeur
+            if (sat->current_axis == 0) {
+                sat->satellites[sat->current_satellite].x -= increment;
+            } else {
+                sat->satellites[sat->current_satellite].y -= increment;
+            }
+            sat->config_modified = 1;
+            draw_config_screen();
+        }
+    }
+
+    if (joy_x != 0 && last_joy_x == 0) {
+        if (sat->config_mode) {
+            // Basculer entre X et Y
+            sat->current_axis = (sat->current_axis == 0) ? 1 : 0;
+            draw_config_screen();
+        }
+    }
+
+    if (joy_center == 1 && last_joy_center != 1) {
+        // Basculer entre mode navigation et modification
+        sat->config_mode = !sat->config_mode;
+        if (!sat->config_mode) {
+            sat->current_axis = 0; // Remettre à X par défaut
+        }
+        draw_config_screen();
+    }
+
+    last_joy_x = joy_x;
+    last_joy_y = joy_y;
+    last_joy_center = joy_center;
+}
+
+// Traitement général de la navigation
+void handle_navigation(void) {
+    if (gui_state.current_page == PAGE_HOME_CAN) {
+        handle_can_navigation();
+    } else {
+        handle_satellite_navigation();
+    }
+}
+
+// Gestionnaire d'interruptions pour les boutons
+void EINT3_IRQHandler(void) {
+    if(LPC_GPIOINT->IO0IntStatR & BTN_B_PIN) {
+        LPC_GPIOINT->IO0IntClr = BTN_B_PIN;
+
+        if (gui_state.current_page == PAGE_HOME_CAN) {
+            // Bouton B sur page CAN : Aller à la config satellites
+            gui_state.current_page = PAGE_CONFIG_SATELLITES;
+            gui_state.satellite_state.config_mode = 0; // Reset du mode config
+            gui_state.satellite_state.current_axis = 0;
+            draw_current_screen();
+        } else {
+            // Bouton B sur page satellites : Retour accueil
+            gui_state.current_page = PAGE_HOME_CAN;
+            draw_current_screen();
+        }
+    }
+    else if(LPC_GPIOINT->IO2IntStatR & BTN_A_PIN) {
+        LPC_GPIOINT->IO2IntClr = BTN_A_PIN;
+
+        if (gui_state.current_page == PAGE_HOME_CAN) {
+            // Bouton A sur page CAN : Envoyer message CAN
+            send_can_message();
+        } else {
+            // Bouton A sur page satellites : Sauvegarder config
+            save_configuration();
+        }
+    }
+}
+
+// Configuration des interruptions pour les boutons
+void set_btn_interruption(void) {
+    LPC_GPIOINT->IO0IntEnR |= BTN_B_PIN;
+    LPC_GPIOINT->IO2IntEnR |= BTN_A_PIN;
+    NVIC_EnableIRQ(EINT3_IRQn);
+}
+
+// Envoyer le message CAN
+void send_can_message(void) {
+    CanPageState* can = &gui_state.can_state;
+    char buffer[50];
+
+    // Afficher un message de confirmation
+    lcd_draw_rectangle(50, 100, 50, 60, 180, 100, 150); // Rectangle vert de fond
+
+    if (can->vitesse_mode) {
+        // Envoyer la vitesse
+        sprintf(buffer, "Vitesse: %d", can->vitesse);
+        lcd_draw_str("Envoi CAN:", 1, 70, 110, 255, 255, 255);
+        lcd_draw_str(buffer, 1, 70, 125, 255, 255, 255);
+
+        // TODO: Implémenter l'envoi CAN pour la vitesse
+        // Exemple de structure du message:
+        // ID CAN: 0x100 + TRAIN_UID (pour différencier les trains)
+        // Data[0] = 0x01 (commande vitesse)
+        // Data[1] = vitesse (0-100)
+
+        can->vitesse_modified = 0; // Marquer comme envoyé
+    } else {
+        // Envoyer l'aiguillage sélectionné
+        sprintf(buffer, "Aig%d: %s", can->current_aiguillage + 1,
+                get_aiguillage_text(can->aiguillages[can->current_aiguillage]));
+        lcd_draw_str("Envoi CAN:", 1, 70, 110, 255, 255, 255);
+        lcd_draw_str(buffer, 1, 70, 125, 255, 255, 255);
+
+        // TODO: Implémenter l'envoi CAN pour l'aiguillage
+        // Exemple de structure du message:
+        // ID CAN: 0x200 + numéro_aiguillage
+        // Data[0] = 0x02 (commande aiguillage)
+        // Data[1] = numéro_aiguillage (0-14)
+        // Data[2] = état (0=fermé, 1=ouvert)
+    }
+
+    // Attendre un peu puis redessiner l'écran
+    for(volatile int i = 0; i < CONFIRMATION_DELAY; i++);
+    draw_current_screen();
+}
+
+// Sauvegarder la configuration
+void save_configuration(void) {
+    // Afficher un message de confirmation
+    lcd_draw_rectangle(50, 50, 50, 60, 180, 100, 150); // Rectangle de fond
+    lcd_draw_str("Configuration", 1, 70, 110, 255, 255, 255);
+    lcd_draw_str("Sauvegardee!", 1, 80, 125, 0, 255, 0);
+
+    // TODO: Implémenter la sauvegarde en EEPROM ou flash
+    // Sauvegarder toutes les coordonnées des satellites
+
+    gui_state.satellite_state.config_modified = 0; // Marquer comme sauvegardé
+
+    // Attendre un peu puis redessiner l'écran
+    for(volatile int i = 0; i < CONFIRMATION_DELAY; i++);
+    draw_current_screen();
+}
+
+// Fonction pour obtenir les coordonnées d'un satellite
+SatelliteConfig get_satellite_config(int satellite_index) {
+    if (satellite_index >= 0 && satellite_index < MAX_SATELLITES) {
+        return gui_state.satellite_state.satellites[satellite_index];
+    }
+    SatelliteConfig empty = {0.0, 0.0};
+    return empty;
+}
+
+// Fonction pour obtenir l'état d'un aiguillage
+AiguillageState get_aiguillage_state(int aiguillage_index) {
+    if (aiguillage_index >= 0 && aiguillage_index < MAX_AIGUILLAGES) {
+        return gui_state.can_state.aiguillages[aiguillage_index];
+    }
+    return AIGUILLAGE_FERME;
+}
+
+// Fonction pour obtenir la vitesse
+int get_vitesse(void) {
+    return gui_state.can_state.vitesse;
+}
+
+// Boucle principale du GUI
+void gui_main_loop(void) {
+    while(1) {
+        handle_navigation();
+        // Petit délai pour éviter les lectures trop rapides
+        for(volatile int i = 0; i < 50000; i++);
+    }
 }
