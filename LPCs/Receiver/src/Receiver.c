@@ -10,7 +10,7 @@
 #include "callback.h"
 #include "fifo.h"
 
-#define DEBUG_PRINT 0
+#define DEBUG_PRINT 1
 
 #define SAT_QUANTITY 6 // Nombre de satellites dans la constellation
 
