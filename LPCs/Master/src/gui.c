@@ -8,6 +8,7 @@
 #endif
 #include "gui.h"
 #include "lcd.h"
+#include "obj_dict.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -22,7 +23,7 @@ static GuiState gui_state = {
         .vitesse_modified = 0
     },
     .satellite_state = {
-        .satellites = {{0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+        .satellites = {{SAT0_POS_X, SAT0_POS_Y}, {SAT1_POS_X, SAT1_POS_Y}, {SAT2_POS_X, SAT2_POS_Y}, {SAT3_POS_X, SAT3_POS_Y}, {SAT4_POS_X, SAT4_POS_Y}, {SAT5_POS_X, SAT5_POS_Y}},
         .current_satellite = 0,
         .current_axis = 0,
         .config_mode = 0,
@@ -465,8 +466,7 @@ void save_configuration(void) {
     lcd_draw_str("Configuration", 1, 70, 110, 255, 255, 255);
     lcd_draw_str("Sauvegardee!", 1, 80, 125, 0, 255, 0);
 
-    // TODO: Implémenter la sauvegarde en EEPROM ou flash
-    // Sauvegarder toutes les coordonnées des satellites
+
 
     gui_state.satellite_state.config_modified = 0; // Marquer comme sauvegardé
 
