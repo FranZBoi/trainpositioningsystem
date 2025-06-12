@@ -19,8 +19,8 @@ void make_data(cs3_packet_t *packet, const Command command, const fields_t field
     switch (command) {
         case COMMAND_SPEED:
             // For Speed, we put speed value instead of sub_cmd
-            packet->data[4] = (extra_args[0] & 0xFF00) >> 8;
-            packet->data[5] = (extra_args[0] & 0x00FF);
+            packet->data[4] = (extra_args[1] & 0xFF00) >> 8;
+            packet->data[5] = (extra_args[1] & 0x00FF);
             break;
         case COMMAND_SWITCH:
             packet->data[4] = extra_args[1] & 0xFF; // Position arg
@@ -72,13 +72,18 @@ fields_t get_fields_for_command(Command cmd, const uint32_t *extra_args) {
     return field;
 }
 
-cs3_packet_t cs3_packet(Command command, const uint32_t *extra_args) {
+uint32_t cs3_ids_to_id(uint8_t ids[4]) {
+	return (uint32_t)((uint32_t)ids[0] << 24 | (uint32_t)ids[1] << 16 | (uint32_t)ids[2] << 8 | (uint32_t)ids[3]);
+}
+
+cs3_packet_t cs3_packet_create(Command command, const uint32_t *extra_args) {
     cs3_packet_t packet = {0};
 
     fields_t fields = get_fields_for_command(command, extra_args);
 
     make_id(&packet, fields);
     make_data(&packet, command, fields, extra_args);
+    packet.dlc = fields.dlc;
 
     return packet;
 }

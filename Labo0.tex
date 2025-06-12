@@ -1,0 +1,673 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  a4paper,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\usepackage{framed}
+\definecolor{shadecolor}{RGB}{255,255,255}
+\newenvironment{Shaded}{\begin{snugshade}}{\end{snugshade}}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.75,0.01,0.01}{\textbf{\colorbox[rgb]{0.97,0.90,0.90}{#1}}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.79,0.38,0.79}{#1}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.00,0.34,0.68}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.69,0.50,0.00}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.39,0.29,0.61}{\textbf{#1}}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.57,0.30,0.62}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.54,0.53,0.53}{#1}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.00,0.58,1.00}{#1}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.67,0.33,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.12,0.11,0.11}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.00,0.34,0.68}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.69,0.50,0.00}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.38,0.47,0.50}{#1}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.75,0.01,0.01}{\underline{#1}}}
+\newcommand{\ExtensionTok}[1]{\textcolor[rgb]{0.00,0.58,1.00}{\textbf{#1}}}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.69,0.50,0.00}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.39,0.29,0.61}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{1.00,0.33,0.00}{#1}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.69,0.50,0.00}{#1}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.12,0.11,0.11}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{\textcolor[rgb]{0.12,0.11,0.11}{#1}}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.12,0.11,0.11}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.43,0.16}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.00,0.43,0.16}{#1}}
+\newcommand{\RegionMarkerTok}[1]{\textcolor[rgb]{0.00,0.34,0.68}{\colorbox[rgb]{0.88,0.91,0.97}{#1}}}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.24,0.68,0.91}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{1.00,0.33,0.00}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.75,0.01,0.01}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.34,0.68}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.75,0.01,0.01}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.75,0.01,0.01}{#1}}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+% Scale images if necessary, so that they will not overflow the page
+% margins by default, and it is still possible to overwrite the defaults
+% using explicit options in \includegraphics[width, height, ...]{}
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+% Set default figure placement to htbp
+\makeatletter
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{5}
+\ifLuaTeX
+\usepackage[bidi=basic]{babel}
+\else
+\usepackage[bidi=default]{babel}
+\fi
+\babelprovide[main,import]{french}
+% get rid of language-specific shorthands (see #6817):
+\let\LanguageShortHands\languageshorthands
+\def\languageshorthands#1{}
+\usepackage{float}
+\let\origfigure\figure
+\let\endorigfigure\endfigure
+\renewenvironment{figure}[1][2] {
+    \expandafter\origfigure\expandafter[H] % TODO: pandoc-crossref not working correctly with mardown's metadata parameters
+} {
+    \endorigfigure
+}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Train Positioning System (TPS)},
+  pdfauthor={Tom Andrivet; Francesco Corvaglia; Aymeric Gros},
+  pdflang={fr},
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Train Positioning System (TPS)}
+\author{Tom Andrivet \and Francesco Corvaglia \and Aymeric Gros}
+\date{}
+
+\begin{document}
+\maketitle
+
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{3}
+\tableofcontents
+}
+\ifdef{\mainmatter}{}{}
+
+\pagebreak
+
+\hypertarget{sec:introduction}{%
+\subsection{Introduction}\label{sec:introduction}}
+
+Pour ce projet nous avons créé un Train Positioning System (TPS). L'idée
+est de reproduire le principe de trilatération utilisé par le GPS, mais
+à l'échelle d'une maquette de train. En utilisant des capteurs
+ultrasons, nous serons capables de mesurer les distances entre chaque
+satellite et le train pour déterminer sa position exacte en temps réel.
+
+Notre projet ne se contente pas seulement de localiser le train : nous
+allons également intégrer un système de cartographie permettant de
+visualiser les trajectoires en temps réel sur un ordinateur. Les
+positions calculées seront envoyées à un programme python, qui les
+affichera graphiquement, offrant ainsi une vue d'ensemble du déplacement
+du train.
+
+Ainsi, à travers ce projet, nous cherchons à prouver qu'il est possible
+de créer un système de positionnement assez précis, tout en abordant les
+défis techniques liés à la synchronisation des capteurs et au calcul de
+la position dans un environnement fermé.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\hypertarget{sec:capteurs}{%
+\subsection{Capteurs}\label{sec:capteurs}}
+
+Pour simuler les satellites dans notre système de positionnement, nous
+avons utilisé des capteurs \textbf{RCWL-1601}. Ces capteurs sont à la
+base des capteurs de distance, mais ils ne renvoient pas directement de
+valeur numérique. Ils fonctionnent de manière un peu différente, avec
+deux modules principaux : un \textbf{transmitter} (T) et un
+\textbf{receiver} (R).
+
+\includegraphics{capteur_nu.jpeg}
+
+\hypertarget{sec:principe-de-fonctionnement-des-capteurs-rcwl-1601}{%
+\subsubsection{Principe de fonctionnement des capteurs
+RCWL-1601}\label{sec:principe-de-fonctionnement-des-capteurs-rcwl-1601}}
+
+Lors de l'envoi, le module \textbf{transmitter} génère une onde
+ultrasonore. Cette onde se propage dans l'air, rencontre un obstacle, et
+revient vers le \textbf{receiver} du capteur. Ce receiver ne renvoie pas
+une valeur de distance directement. À la place, un \textbf{PIO} se met à
+\textbf{1} lorsque l'onde est émise, puis retourne à \textbf{0}
+lorsqu'elle est reçue, indiquant ainsi la durée de l'aller-retour de
+l'onde ultrasonore.
+
+\hypertarget{sec:modification-physique-des-capteurs}{%
+\subsubsection{Modification physique des
+capteurs}\label{sec:modification-physique-des-capteurs}}
+
+Afin d'adapter ces capteurs à notre système, nous avons dû procéder à
+une modification physique des capteurs \textbf{RCWL-1601}. À l'origine,
+chaque capteur possède un émetteur et un récepteur. Pour que notre
+système fonctionne correctement, il était nécessaire que les capteurs
+placés en tant que \textbf{satellites} (récepteurs) ne soient capables
+que de recevoir les ondes ultrasonores, tandis que celui placé sur le
+train (émetteur) ne devait qu'envoyer des ondes.
+
+Pour ce faire, nous avons imprimé en 3D un couvercle rempli d'une couche
+d'aluminium à placer sur le module à ``boucher'' :
+
+\includegraphics{capteur_parts.jpeg}
+
+Assemblé :
+
+\includegraphics{capteur.jpeg}
+
+\hypertarget{sec:mesure-de-la-distance-avec-le-systick}{%
+\subsubsection{Mesure de la distance avec le
+Systick}\label{sec:mesure-de-la-distance-avec-le-systick}}
+
+Nous utilisons le \textbf{Systick} de la carte \textbf{LPC1769} pour
+mesurer précisément le temps qui s'écoule entre l'émission et la
+réception de l'onde ultrasonore. Le Systick permet de déclencher une
+interruption lors de l'émission de l'onde (lorsque le PIO passe à 1), et
+d'arrêter le comptage lorsqu'il retourne à 0 à la réception de l'onde.
+
+La \textbf{distance} peut ensuite être calculée à partir du temps
+mesuré, en utilisant la vitesse du son dans l'air. Comme le signal part
+directement d'un capteur émetteur vers un capteur récepteur, \textbf{il
+n'y a pas besoin de diviser la distance par 2} (contrairement au calcul
+de la distance dans un système classique avec aller-retour). La formule
+utilisée est donc simplement :
+
+\begin{equation}{
+\text{Distance} = v \times \text{temps}
+}\end{equation}
+
+Où : - \$ v \$ est la vitesse du son dans l'air, nous utilisons 0.0343
+cm/us, - \$ \text{temps} \$ est le temps mesuré grâce au Systick entre
+l'émission et la réception de l'onde.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\hypertarget{sec:trilatuxe9ration}{%
+\subsection{Trilatération}\label{sec:trilatuxe9ration}}
+
+La trilatération est la méthode utilisée pour déterminer la position
+d'un objet dans l'espace en utilisant uniquement des mesures de
+distance. Contrairement à la \textbf{triangulation}, qui repose sur les
+angles, la trilatération se base uniquement sur les distances mesurées
+entre des capteurs (satellites) et le point recherché (train).
+
+\hypertarget{sec:principe-de-la-trilatuxe9ration}{%
+\subsubsection{Principe de la
+trilatération}\label{sec:principe-de-la-trilatuxe9ration}}
+
+Imaginons un capteur qui mesure la distance entre lui-même et un point
+inconnu. Cette distance définit une sphère centrée sur le capteur, dont
+le rayon est égal à cette distance. Ainsi, le point inconnu se trouve
+quelque part sur cette sphère. En utilisant trois capteurs, dont les
+positions sont connues, nous pouvons déterminer l'intersection de ces
+trois sphères, qui correspond à la position exacte du point recherché.
+Ce processus nécessite que les capteurs soient placés de manière
+non-colinéaire, c'est-à-dire que les trois satellites ne doivent pas
+être alignés sur une même droite.
+
+Pour simplifier le calcul et les représentations, ces sphères peuvent
+être projetées sur un plan, où elles deviennent des cercles.
+L'intersection de ces cercles permet de trouver la position du point
+dans l'espace.
+
+\includegraphics{trilat.png}
+
+\hypertarget{sec:uxe9tapes-dimpluxe9mentation-de-la-trilatuxe9ration}{%
+\subsubsection{Étapes d'implémentation de la
+trilatération}\label{sec:uxe9tapes-dimpluxe9mentation-de-la-trilatuxe9ration}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Relever les données pertinentes} : Nous avons besoin des
+  coordonnées des capteurs ainsi que des distances mesurées par ces
+  derniers.
+\item
+  \textbf{Mesurer les distances} : Les capteurs à ultrasons mesurent la
+  distance entre le point inconnu et chaque capteur. Ces distances (D1,
+  D2, D3) seront utilisées pour calculer la position du train.
+\item
+  \textbf{Visualisation avec Python et Matplotlib} : Avant de passer à
+  l'implémentation en C, nous avons utilisé Python et Matplotlib pour
+  visualiser l'agencement des capteurs et les résultats de la
+  trilatération sous forme de cercles représentant les sphères
+  projetées.
+\item
+  \textbf{Implémentation en C} : Une fois que nous avons validé la
+  méthode de calcul, nous avons implémenté la trilatération en langage
+  C, afin de pouvoir calculer la position du train en temps réel.
+\end{enumerate}
+
+\hypertarget{sec:moduxe8le-mathuxe9matique}{%
+\subsubsection{Modèle
+mathématique}\label{sec:moduxe8le-mathuxe9matique}}
+
+Pour implémenter la trilatération, nous avons utilisé un système
+d'équations linéaires basé sur les coordonnées des capteurs et les
+distances mesurées. Supposons que nous avons trois capteurs avec les
+coordonnées \$ S\_1(x\_1, y\_1) \$, \$ S\_2(x\_2, y\_2) \$, et \$
+S\_3(x\_3, y\_3) \$, et que les distances mesurées par les capteurs sont
+respectivement \$ D\_1 \$, \$ D\_2 \$, et \$ D\_3 \$. Le but est de
+trouver les coordonnées du point \$ T(x, y) \$, qui représente la
+position du train.
+
+Nous commençons par établir les équations à partir des relations
+géométriques entre les capteurs et le point inconnu. Pour chaque
+capteur, la distance au point inconnu est donnée par le rayon d'une
+sphère :
+
+\begin{equation}{
+(x - x_1)^2 + (y - y_1)^2 = D_1^2
+}\end{equation} \begin{equation}{
+(x - x_2)^2 + (y - y_2)^2 = D_2^2
+}\end{equation} \begin{equation}{
+(x - x_3)^2 + (y - y_3)^2 = D_3^2
+}\end{equation}
+
+En simplifiant ces équations, nous obtenons un système de deux équations
+linéaires que nous pouvons résoudre par la méthode de \textbf{Cramer}.
+
+\hypertarget{sec:uxe9tapes-de-ruxe9solution}{%
+\paragraph{Étapes de résolution}\label{sec:uxe9tapes-de-ruxe9solution}}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Calcul des coefficients de la première équation linéaire} :
+\end{enumerate}
+
+\begin{equation}{
+a_1 = 2 \times (x_2 - x_1)
+}\end{equation} \begin{equation}{
+b_1 = 2 \times (y_2 - y_1)
+}\end{equation} \begin{equation}{
+c_1 = D_1^2 - D_2^2 - x_1^2 + x_2^2 - y_1^2 + y_2^2
+}\end{equation}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{1}
+\tightlist
+\item
+  \textbf{Calcul des coefficients de la deuxième équation linéaire} :
+\end{enumerate}
+
+\begin{equation}{
+a_2 = 2 \times (x_3 - x_1)
+}\end{equation} \begin{equation}{
+b_2 = 2 \times (y_3 - y_1)
+}\end{equation} \begin{equation}{
+c_2 = D_1^2 - D_3^2 - x_1^2 + x_3^2 - y_1^2 + y_3^2
+}\end{equation}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{2}
+\tightlist
+\item
+  \textbf{Résolution du système linéaire} : En utilisant la méthode de
+  Cramer, nous calculons les coordonnées \$ (x, y) \$ du point inconnu,
+  qui représentent la position du train.
+\end{enumerate}
+
+\begin{equation}{
+\Delta = a_1 \times b_2 - a_2 \times b_1
+}\end{equation}
+
+Si ( \Delta \neq 0 ), les coordonnées du train sont :
+
+\begin{equation}{
+x = \frac{c_1 \times b_2 - c_2 \times b_1}{\Delta}
+}\end{equation} \begin{equation}{
+y = \frac{a_1 \times c_2 - a_2 \times c_1}{\Delta}
+}\end{equation}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\hypertarget{sec:systuxe8me-canopen}{%
+\subsection{Système CANopen}\label{sec:systuxe8me-canopen}}
+
+\hypertarget{sec:architecture-guxe9nuxe9rale}{%
+\subsubsection{Architecture
+générale}\label{sec:architecture-guxe9nuxe9rale}}
+
+Notre système utilise le protocole \textbf{CANopen} pour assurer la
+communication entre le \textbf{master} et le \textbf{slave}. Cette
+architecture permet une configuration dynamique du système de
+positionnement tout en maintenant des performances temps réel pour
+l'envoi des données de position.
+
+Le \textbf{master} agit comme configurateur et collecteur de données,
+tandis que le \textbf{slave} est conçu pour être générique et autonome,
+ne dépendant que de sa configuration reçue via CANopen.
+
+\hypertarget{sec:concept-du-slave}{%
+\subsubsection{Concept du Slave}\label{sec:concept-du-slave}}
+
+Le \textbf{slave} a été conçu selon une approche générique, ce qui
+signifie qu'au démarrage, il possède un \textbf{dictionnaire d'objets
+vide} mais avec une \textbf{structure pré-définie}. Cette structure
+comprend : - Les \textbf{index et sub-index} de tous les objets
+possibles - Les \textbf{types de données} et \textbf{tailles} de chaque
+objet\\
+- Les \textbf{droits d'accès} (lecture/écriture) - Les \textbf{valeurs
+par défaut}
+
+Cette approche permet au slave d'être totalement indépendant et
+réutilisable pour différentes configurations de maquettes.
+
+\hypertarget{sec:dictionnaire-dobjets}{%
+\subsubsection{Dictionnaire d'objets}\label{sec:dictionnaire-dobjets}}
+
+Le dictionnaire d'objets définit tous les paramètres configurables du
+système :
+
+\includegraphics{obj_dict.png}
+
+\hypertarget{sec:optimisation-des-donnuxe9es}{%
+\subsubsection{Optimisation des
+données}\label{sec:optimisation-des-donnuxe9es}}
+
+Pour optimiser les performances temps réel, le slave utilise deux
+structures de données distinctes :
+
+\hypertarget{sec:structure-des-capteurs-rcwl}{%
+\paragraph{1. Structure des capteurs
+RCWL}\label{sec:structure-des-capteurs-rcwl}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{typedef} \KeywordTok{struct} \OperatorTok{\{}
+    \DataTypeTok{uint32\_t}\NormalTok{ echo\_pin}\OperatorTok{;}
+    \DataTypeTok{uint32\_t}\NormalTok{ trigger\_pin}\OperatorTok{;}
+    \DataTypeTok{uint32\_t}\NormalTok{ echo\_start}\OperatorTok{;}
+    \DataTypeTok{uint32\_t}\NormalTok{ echo\_end}\OperatorTok{;}
+    \DataTypeTok{uint32\_t}\NormalTok{ echo\_duration}\OperatorTok{;}
+\OperatorTok{\}}\NormalTok{ rcwl\_instance}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\hypertarget{sec:cache-des-positions-des-satellites}{%
+\paragraph{2. Cache des positions des
+satellites}\label{sec:cache-des-positions-des-satellites}}
+
+Lorsque le slave reçoit un SDO contenant les coordonnées d'un satellite
+(index 0x2100-0x21XX, sub-index 0x01 ou 0x02), il stocke automatiquement
+ces valeurs dans un \textbf{tableau de positions en cache}. Cette
+approche évite de relire le dictionnaire d'objets à chaque calcul de
+trilatération, ce qui améliore significativement les performances.
+
+\hypertarget{sec:suxe9quence-de-communication}{%
+\subsubsection{Séquence de
+communication}\label{sec:suxe9quence-de-communication}}
+
+\hypertarget{sec:phase-dinitialisation}{%
+\paragraph{1. Phase d'initialisation}\label{sec:phase-dinitialisation}}
+
+\texttt{Cepedantensiute\ pour\ la\ partie\ python\ Slave\ (démarrage)\ →\ Heartbeat\ {[}PRE-OPERATIONAL{]}\ Master\ ←\ Heartbeat\ Master\ →\ SDO\ (Configuration\ fréquence)\ Master\ →\ SDO\ (Configuration\ positions\ satellites)\ Master\ →\ SDO\ (Configuration\ GPIO\ pins)\ Master\ →\ NMT\ (START)\ Slave\ →\ Heartbeat\ {[}OPERATIONAL{]}}
+
+\hypertarget{sec:phase-opuxe9rationnelle}{%
+\paragraph{2. Phase opérationnelle}\label{sec:phase-opuxe9rationnelle}}
+
+\begin{verbatim}
+Slave → PDO (Position calculée) [à la fréquence configurée]
+Master → UART PC (Transmission des données)
+\end{verbatim}
+
+\hypertarget{sec:reconfiguration-dynamique}{%
+\paragraph{3. Reconfiguration
+dynamique}\label{sec:reconfiguration-dynamique}}
+
+\begin{verbatim}
+Master → SDO (Nouvelles positions satellites)
+Slave → Mise à jour cache positions
+Slave → PDO (Nouvelles positions calculées)
+\end{verbatim}
+
+\hypertarget{sec:gestion-des-uxe9tats}{%
+\subsubsection{Gestion des états}\label{sec:gestion-des-uxe9tats}}
+
+Le système utilise les \textbf{messages Heartbeat} pour gérer les états
+du slave :
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{PRE-OPERATIONAL} : Le slave est prêt à recevoir la
+  configuration
+\item
+  \textbf{OPERATIONAL} : Le slave envoie les données de position via PDO
+\end{itemize}
+
+\textbf{Avantage de cette approche} : Si le master est déconnecté puis
+reconnecté, et que le slave envoie un Heartbeat avec l'état OPERATIONAL,
+le master sait que la configuration est déjà effectuée et peut
+directement passer en mode réception des données.
+
+\hypertarget{sec:communication-avec-la-cs3}{%
+\subsubsection{Communication avec la
+CS3}\label{sec:communication-avec-la-cs3}}
+
+En parallèle de la communication CANopen avec le slave, le master gère
+également la \textbf{centrale CS3} de la maquette de train via des
+\textbf{messages CAN classiques} (non CANopen). Cette communication
+permet de :
+
+\begin{itemize}
+\tightlist
+\item
+  Contrôler la \textbf{vitesse du train}
+\item
+  Gérer les \textbf{aiguillages}
+\item
+  Démarrer/arrêter le train
+\end{itemize}
+
+Le master peut également envoyer des \textbf{SDO} pour modifier
+dynamiquement la position des trains, permettant une reconfiguration en
+temps réel du système.
+
+\hypertarget{sec:interface-utilisateur-et-transmission-pc}{%
+\subsubsection{Interface utilisateur et transmission
+PC}\label{sec:interface-utilisateur-et-transmission-pc}}
+
+Et Le \textbf{GUI du master} permet de : - Configurer les positions des
+satellites - Modifier la vitesse du train - Gérer les aiguillages via la
+CS3 - Visualiser l'état du système
+
+Toutes les données de position reçues via \textbf{PDO} sont transmises
+au PC via \textbf{UART}, où un programme Python se charge de la
+visualisation graphique en temps réel.
+
+\hypertarget{sec:programme-de-visualisation-python}{%
+\subsection{Programme de visualisation
+Python}\label{sec:programme-de-visualisation-python}}
+
+\hypertarget{sec:architecture-du-programme}{%
+\subsubsection{Architecture du
+programme}\label{sec:architecture-du-programme}}
+
+Le programme Python développé permet la \textbf{visualisation en temps
+réel} des positions calculées par le système TPS. Il reçoit les données
+via \textbf{UART} et les affiche graphiquement sur une interface
+interactive.
+
+\hypertarget{sec:fonctionnalituxe9s-principales}{%
+\subsubsection{Fonctionnalités
+principales}\label{sec:fonctionnalituxe9s-principales}}
+
+\hypertarget{sec:ruxe9ception-des-donnuxe9es-uart}{%
+\paragraph{1. Réception des données
+UART}\label{sec:ruxe9ception-des-donnuxe9es-uart}}
+
+Le programme lit les données binaires transmises par le master selon le
+format suivant :
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{struct\_format }\OperatorTok{=} \StringTok{"\textless{}hhh"}  \CommentTok{\# 3 entiers 16 bits signés (little{-}endian)}
+\CommentTok{\# x\_raw, y\_raw, status}
+\end{Highlighting}
+\end{Shaded}
+
+Les coordonnées reçues sont converties en centimètres :
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{x\_f }\OperatorTok{=}\NormalTok{ x\_raw }\OperatorTok{/} \FloatTok{100.0}
+\NormalTok{y\_f }\OperatorTok{=}\NormalTok{ y\_raw }\OperatorTok{/} \FloatTok{100.0}
+\end{Highlighting}
+\end{Shaded}
+
+\hypertarget{sec:interface-graphique}{%
+\paragraph{2. Interface graphique}\label{sec:interface-graphique}}
+
+L'interface utilise \textbf{Matplotlib} avec les fonctionnalités
+suivantes :
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Affichage en temps réel} des positions du train
+\item
+  \textbf{Image de fond} : Photo de la maquette de train
+  (\texttt{train-map.png}) pour visualiser la position réelle du train
+  sur le circuit
+\item
+  \textbf{Points bleus} : Toutes les positions calculées
+\item
+  \textbf{Point orange} : Position actuelle du train (mise en
+  surbrillance)
+\item
+  \textbf{Ligne rouge} : Trajectoire du train (mode optionnel)
+\end{itemize}
+
+\hypertarget{sec:contruxf4les-utilisateur}{%
+\paragraph{3. Contrôles
+utilisateur}\label{sec:contruxf4les-utilisateur}}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Bouton ``Link Previous Point''} : Active/désactive le tracé de
+  la trajectoire entre les points
+\item
+  \textbf{Bouton ``Clear Points''} : Efface tous les points affichés
+\item
+  \textbf{Informations en temps réel} :
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Heure actuelle
+  \item
+    Dernière réception UART
+  \item
+    Statut du système (FOUND/LOST)
+  \end{itemize}
+\end{itemize}
+
+\hypertarget{sec:mode-test}{%
+\paragraph{4. Mode test}\label{sec:mode-test}}
+
+Le programme inclut un \textbf{mode test} qui génère des points
+aléatoires pour valider l'interface sans connexion UART :
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{python}\NormalTok{ tps\_display.py }\AttributeTok{{-}{-}test}
+\end{Highlighting}
+\end{Shaded}
+
+\hypertarget{sec:gestion-des-uxe9tats-1}{%
+\subsubsection{Gestion des états}\label{sec:gestion-des-uxe9tats-1}}
+
+Le système gère différents états transmis par le master : -
+\textbf{Status 0} : Position trouvée (FOUND) - Le point est affiché -
+\textbf{Status 1} : Position perdue (LOST) - Le point n'est pas affiché
+
+\hypertarget{sec:utilisation}{%
+\subsubsection{Utilisation}\label{sec:utilisation}}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Mode normal avec port série}
+\ExtensionTok{python}\NormalTok{ tps\_display.py /dev/ttyUSB0}
+
+\CommentTok{\# Mode test}
+\ExtensionTok{python}\NormalTok{ tps\_display.py }\AttributeTok{{-}{-}test}
+\end{Highlighting}
+\end{Shaded}
+
+
+\end{document}

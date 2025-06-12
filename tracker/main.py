@@ -108,6 +108,8 @@ def uart_reader_thread(port: str, queue_out: queue.Queue):
         except struct.error:
             print(f"Error unpacking: {data}")
             continue
+        if status > 1 or status < 0:
+            status = 0
         last_packet_time = time.strftime('%H:%M:%S')
         last_status = status
         x_f = x_raw / 100.0
