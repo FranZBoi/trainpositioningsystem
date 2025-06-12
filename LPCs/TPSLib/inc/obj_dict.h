@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <limits.h>
 
-#define NB_SATELLITE 6
+#define NB_SATELLITE 6 // same macro on Receiver...
 
 #define OD_SIZE 2 + (NB_SATELLITE * 4)  // 1 Node ID + 1 Freq + 6*4 satellites = 26
 
@@ -32,9 +32,10 @@
 #define SUBIDX_TRIGGER 0x03
 #define SUBIDX_ECHO    0x04
 
+#define SIZE_ID 1
 #define SIZE_POS 2
-#define SIZE_PIN 1
 #define SIZE_FREQ 2
+#define SIZE_PIN 4
 
 #define SIGNE_POS true
 #define SIGNE_PIN false

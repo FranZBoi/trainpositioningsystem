@@ -25,6 +25,7 @@ typedef struct {
 	int16_t y;
 } point_can_t;
 
+// Local copy of obj dict
 rcwl_instance *satellites[SAT_QUANTITY];
 Point sat_positions[SAT_QUANTITY];
 
@@ -38,8 +39,8 @@ typedef struct {
     struct {
         double x;
         double y;
-        uint8_t trigger;
-        uint8_t echo;
+        uint32_t trigger;
+        uint32_t echo;
     } satellites[6];
 } canopen_vars_t;
 
@@ -55,32 +56,6 @@ canopen_vars_t canopen_vars = {
         {SAT5_POS_X, SAT5_POS_Y, SAT5_TRIG, SAT5_ECHO}
     }
 };
-
-
-bool init_dictionary(void) {
-    bool res = true;
-
-    // Entrées globales
-    res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_PIN, OD_ACCESS_RO, SIGNE_NODE_ID, &canopen_vars.node_id);
-    res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &canopen_vars.freq);
-
-    for (int i = 0; i < NB_SATELLITE; i++) {
-        uint16_t idx = INDEX_SAT0 + i;
-
-        int16_t x_q14 = TO_Q14_1(canopen_vars.satellites[i].x);
-        int16_t y_q14 = TO_Q14_1(canopen_vars.satellites[i].y);
-
-        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &x_q14);
-        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &y_q14);
-
-        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
-        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].echo);
-    }
-
-    return res;
-}
-
-
 
 void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 	if (heartbeat_state != STATE_OPERATIONAL) return;
@@ -283,7 +258,82 @@ void can_send_hb(uint32_t flag, void *data, uint32_t data_len) {
 	callback_ack(TIMER1_MR0_CALLBACK);
 }
 
+bool update_sat_positions_in_dict(void) {
+	for (int i = 0; i < SAT_QUANTITY; i++) {
+		uint16_t idx = INDEX_SAT0 + i;
 
+		od_entry_t *entry_x = get_entry(&object_dictionary, idx, SUBIDX_POS_X);
+		od_entry_t *entry_y = get_entry(&object_dictionary, idx, SUBIDX_POS_Y);
+
+		if (entry_x && entry_y) {
+			double x_q14 = FROM_Q14_1(entry_x->value.i_val);
+			double y_q14 = FROM_Q14_1(entry_y->value.i_val);
+
+			sat_positions[i].x = x_q14;
+			sat_positions[i].y = y_q14;
+		} else {
+			return false;
+		}
+	}
+	return true;
+}
+
+bool init_satellite_instances(void) {
+	for (int i = 0; i < SAT_QUANTITY; i++) {
+		uint16_t idx = INDEX_SAT0 + i;
+
+		od_entry_t *entry_trig = get_entry(&object_dictionary, idx, SUBIDX_TRIGGER);
+		od_entry_t *entry_echo = get_entry(&object_dictionary, idx, SUBIDX_ECHO);
+
+		if (entry_trig && entry_echo) {
+			uint32_t trig = entry_trig->value.u_val;
+			uint32_t echo = entry_echo->value.u_val;
+
+			satellites[i] = rcwl_init(trig, echo);
+		} else {
+			satellites[i] = NULL;
+			return false;
+		}
+	}
+	return true;
+}
+
+bool init_dictionary(void) {
+    bool res = true;
+
+    // Entrées globales
+    res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_ID, OD_ACCESS_RO, SIGNE_NODE_ID, &canopen_vars.node_id);
+    res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &canopen_vars.freq);
+
+    for (int i = 0; i < NB_SATELLITE; i++) {
+        uint16_t idx = INDEX_SAT0 + i;
+
+        int16_t x_q14 = TO_Q14_1(canopen_vars.satellites[i].x);
+        int16_t y_q14 = TO_Q14_1(canopen_vars.satellites[i].y);
+
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &x_q14);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &y_q14);
+
+        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].echo);
+    }
+
+    return res;
+}
+
+bool load_sat_config(bool update_pins) {
+	if (update_pins) {
+		if (!init_satellite_instances()){
+			fprintf(stderr, "Init satellite instances error.\n");
+			return false;
+		}
+	}
+	if (!update_sat_positions_in_dict()){
+		fprintf(stderr, "Update satellite positions error.\n");
+		return false;
+	}
+	return true;
+}
 
 int main(void) {
 
@@ -301,28 +351,9 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-	/* Get value
-	od_entry_t *entry = get_entry(&object_dictionary, INDEX_SAT1, SUBIDX_POS_X);
-	double x = FROM_Q14_1(entry->value.u_val);
-	*/
-
-    satellites[0] = rcwl_init(27, 28);
-    sat_positions[0] = (Point){73.5, 69.5};
-
-    satellites[1] = rcwl_init(21, 0);
-    sat_positions[1] = (Point){8.5, 75};
-
-    satellites[2] = rcwl_init(22, 0);
-    sat_positions[2] = (Point){40.5, 12.5};
-
-    satellites[3] = rcwl_init(3, 0);
-    sat_positions[3] = (Point){112, 13.5};
-
-    satellites[4] = rcwl_init(26, 0);
-    sat_positions[4] = (Point){143, 74};
-
-    satellites[5] = rcwl_init(2, 0);
-    sat_positions[5] = (Point){109, 131};
+	if (!load_sat_config(true)){
+		return EXIT_FAILURE;
+	}
 
     callback_register(TIMER0_MR0_CALLBACK, can_send_pdo);
     callback_register(TIMER1_MR0_CALLBACK, can_send_hb);
