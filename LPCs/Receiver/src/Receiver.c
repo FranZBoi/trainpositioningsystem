@@ -10,7 +10,7 @@
 #include "callback.h"
 #include "fifo.h"
 
-#define DEBUG_PRINT 0
+#define DEBUG_PRINT 1
 
 #define SAT_QUANTITY 6 // Nombre de satellites dans la constellation
 
@@ -308,12 +308,10 @@ int main(void) {
     can_config(LPC_CAN2, 250000);
 	canopen_init(LPC_CAN2);
 
-    // chaine 1 premier = 1
-    // chaine 1 milieu = 2
-    // dernier = 3
-
-	if (!init_dictionary()){
-		fprintf(stderr, "Init dictionary error.\n");
+	if (!init_dictionary()) {
+#if DEBUG_PRINT
+		printf("Init dictionary error.\n");
+#endif
 		return EXIT_FAILURE;
 	}
 

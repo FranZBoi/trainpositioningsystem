@@ -11,7 +11,9 @@ int trilateration_2d(Point P1, Point P2, Point P3, double d1, double d2, double 
 
     double det = a1 * b2 - a2 * b1;
     if (fabs(det) < 1e-10) {
-        printf("Erreur : les points sont probablement colinéaires.\n");
+#if DEBUG_PRINT
+        printf("Error: Points are colinear\n");
+#endif
         return 0;
     }
 
