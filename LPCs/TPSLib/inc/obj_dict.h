@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <limits.h>
 
-#define USE_DEFAULT_SAT_CONFIG 1
+#define USE_DEFAULT_SAT_CONFIG 0
 
 #define NB_SATELLITE 6 // same macro on Receiver...
 
