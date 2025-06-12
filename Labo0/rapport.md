@@ -160,7 +160,7 @@ Notre système utilise le protocole **CANopen** pour assurer la communication en
 
 Le **master** agit comme configurateur et collecteur de données, tandis que le **slave** est conçu pour être générique et autonome, ne dépendant que de sa configuration reçue via CANopen.
 
-### Concept de Slave Générique
+### Concept du Slave
 
 Le **slave** a été conçu selon une approche générique, ce qui signifie qu'au démarrage, il possède un **dictionnaire d'objets vide** mais avec une **structure pré-définie**. Cette structure comprend :
 - Les **index et sub-index** de tous les objets possibles
@@ -170,17 +170,17 @@ Le **slave** a été conçu selon une approche générique, ce qui signifie qu'a
 
 Cette approche permet au slave d'être totalement indépendant et réutilisable pour différentes configurations de maquettes.
 
-### Dictionnaire d'Objets (Object Dictionary)
+### Dictionnaire d'objets
 
 Le dictionnaire d'objets définit tous les paramètres configurables du système :
 
 ![](obj_dict.png)
 
-### Optimisation des Données
+### Optimisation des données
 
 Pour optimiser les performances temps réel, le slave utilise deux structures de données distinctes :
 
-#### 1. Structure des Capteurs RCWL
+#### 1. Structure des capteurs RCWL
 ```c
 typedef struct {
     uint32_t echo_pin;
@@ -191,12 +191,12 @@ typedef struct {
 } rcwl_instance;
 ```
 
-#### 2. Cache des Positions des Satellites
+#### 2. Cache des positions des satellites
 Lorsque le slave reçoit un SDO contenant les coordonnées d'un satellite (index 0x2100-0x21XX, sub-index 0x01 ou 0x02), il stocke automatiquement ces valeurs dans un **tableau de positions en cache**. Cette approche évite de relire le dictionnaire d'objets à chaque calcul de trilatération, ce qui améliore significativement les performances.
 
-### Séquence de Communication
+### Séquence de communication
 
-#### 1. Phase d'Initialisation
+#### 1. Phase d'initialisation
 
 ```Cepedantensiute pour la partie python
 Slave (démarrage) → Heartbeat [PRE-OPERATIONAL]
@@ -208,14 +208,14 @@ Master → NMT (START)
 Slave → Heartbeat [OPERATIONAL]
 ```
 
-#### 2. Phase Opérationnelle
+#### 2. Phase opérationnelle
 
 ```
 Slave → PDO (Position calculée) [à la fréquence configurée]
 Master → UART PC (Transmission des données)
 ```
 
-#### 3. Reconfiguration Dynamique
+#### 3. Reconfiguration dynamique
 
 ```
 Master → SDO (Nouvelles positions satellites)
@@ -223,7 +223,7 @@ Slave → Mise à jour cache positions
 Slave → PDO (Nouvelles positions calculées)
 ```
 
-### Gestion des États
+### Gestion des états
 
 Le système utilise les **messages Heartbeat** pour gérer les états du slave :
 
@@ -242,8 +242,8 @@ En parallèle de la communication CANopen avec le slave, le master gère égalem
 
 Le master peut également envoyer des **SDO** pour modifier dynamiquement la position des trains, permettant une reconfiguration en temps réel du système.
 
-### Interface Utilisateur et Transmission PC
-
+### Interface utilisateur et transmission PC
+Et
 Le **GUI du master** permet de :
 - Configurer les positions des satellites
 - Modifier la vitesse du train
@@ -252,15 +252,15 @@ Le **GUI du master** permet de :
 
 Toutes les données de position reçues via **PDO** sont transmises au PC via **UART**, où un programme Python se charge de la visualisation graphique en temps réel.
 
-## Programme de Visualisation Python
+## Programme de visualisation Python
 
-### Architecture du Programme
+### Architecture du programme
 
 Le programme Python développé permet la **visualisation en temps réel** des positions calculées par le système TPS. Il reçoit les données via **UART** et les affiche graphiquement sur une interface interactive.
 
-### Fonctionnalités Principales
+### Fonctionnalités principales
 
-#### 1. Réception des Données UART
+#### 1. Réception des données UART
 Le programme lit les données binaires transmises par le master selon le format suivant :
 ```python
 struct_format = "<hhh"  # 3 entiers 16 bits signés (little-endian)
@@ -273,7 +273,7 @@ x_f = x_raw / 100.0
 y_f = y_raw / 100.0
 ```
 
-#### 2. Interface Graphique Interactive
+#### 2. Interface graphique
 
 L'interface utilise **Matplotlib** avec les fonctionnalités suivantes :
 
@@ -283,7 +283,7 @@ L'interface utilise **Matplotlib** avec les fonctionnalités suivantes :
 - **Point orange** : Position actuelle du train (mise en surbrillance)
 - **Ligne rouge** : Trajectoire du train (mode optionnel)
 
-#### 3. Contrôles Utilisateur
+#### 3. Contrôles utilisateur
 
 - **Bouton "Link Previous Point"** : Active/désactive le tracé de la trajectoire entre les points
 - **Bouton "Clear Points"** : Efface tous les points affichés
@@ -292,14 +292,14 @@ L'interface utilise **Matplotlib** avec les fonctionnalités suivantes :
   - Dernière réception UART
   - Statut du système (FOUND/LOST)
 
-#### 4. Mode Test
+#### 4. Mode test
 
 Le programme inclut un **mode test** qui génère des points aléatoires pour valider l'interface sans connexion UART :
 ```bash
 python tps_display.py --test
 ```
 
-### Gestion des États
+### Gestion des états
 
 Le système gère différents états transmis par le master :
 - **Status 0** : Position trouvée (FOUND) - Le point est affiché
