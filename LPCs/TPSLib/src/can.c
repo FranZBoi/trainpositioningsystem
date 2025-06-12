@@ -116,7 +116,7 @@ void can_config(LPC_CAN_TypeDef *can, uint32_t can_baudrate) {
 		 *
 		 * Table 80, Page 108
 		 */
-		LPC_PINCON->PINSEL0 |= 0b1111 << 10;
+		LPC_PINCON->PINSEL1 |= 0b1111 << 10;
 
 		can1_enabled = 1;
 
