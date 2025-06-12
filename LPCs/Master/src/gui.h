@@ -233,7 +233,6 @@ void draw_config_screen(void);
 void handle_navigation(void);
 void handle_can_navigation(void);
 void handle_satellite_navigation(void);
-void gui_main_loop(void);
 
 // Fonctions pour le joystick
 int read_joystick_x(void);

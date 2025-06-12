@@ -44,12 +44,17 @@ void EINT3_IRQHandler(void) {
 
 	if (rise != 0) {
 		LPC_GPIOINT->IO0IntClr = rise;
+#ifndef DEBUG_PRINT
 		printf("Error: Unregistered interruption EINT3 catched and quittanced (rise: %d)\n", rise);
+#endif
 	}
 
 	if (fall != 0) {
 		LPC_GPIOINT->IO0IntClr = fall;
+
+#ifndef DEBUG_PRINT
 		printf("Error: Unregistered interruption EINT3 catched and quittanced (fall: %d)\n", rise);
+#endif
 	}
 }
 

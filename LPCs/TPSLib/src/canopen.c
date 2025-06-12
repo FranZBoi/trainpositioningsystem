@@ -134,9 +134,14 @@ void can_receive(uint32_t flag, void *data, uint32_t data_len) {
 		case (COB_ID_SDO_REQUEST+NODE_ID):
 			callback_trigger(CANOPEN_SDO_CALLBACK, 1, &can_received_msg, sizeof(can_msg_t));
 			break;
+		case (COB_ID_SDO_RESPONSE+NODE_ID):
+			callback_trigger(CANOPEN_SDO_CALLBACK, 2, &can_received_msg, sizeof(can_msg_t));
+			break;
 		default:
 			break;
 	}
+
+	callback_ack(CAN_CALLBACK);
 }
 
 void canopen_init(LPC_CAN_TypeDef *can_l) {

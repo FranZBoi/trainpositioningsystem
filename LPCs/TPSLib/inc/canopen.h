@@ -16,6 +16,7 @@
 
 #define MAX_NODE_ID 127
 #define NODE_ID 0x42
+#define BROADCAST_ID 0x00
 
 #define COB_ID_HEARTBEAT 0x700
 #define DLC_HEARTBEAT 0x1

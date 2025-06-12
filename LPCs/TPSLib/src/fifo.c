@@ -13,12 +13,12 @@ void fifo_init(FifoBuffer* buffer) {
     buffer->head = 0;
     buffer->count = 0;
     buffer->is_full = false;
-    memset(buffer->values, 0.0f, sizeof(buffer->values));
+    memset(buffer->points, 0.0f, sizeof(buffer->points));
 }
 
 // Ajout d'une valeur dans le buffer FIFO
-void fifo_add(FifoBuffer* buffer, float value) {
-    buffer->values[buffer->head] = value;
+void fifo_add(FifoBuffer* buffer, Point point) {
+    buffer->points[buffer->head] = point;
     buffer->head = (buffer->head + 1) % FIFO_SIZE;
 
     if (buffer->count < FIFO_SIZE) {
@@ -31,27 +31,34 @@ void fifo_add(FifoBuffer* buffer, float value) {
 }
 
 // Fonction de comparaison pour qsort
-int compare_floats(const void* a, const void* b) {
-    float fa = *(const float*)a;
-    float fb = *(const float*)b;
-    return (fa > fb) - (fa < fb);
+int compare_points(const void* a, const void* b) {
+    Point fa = *(const Point *)a;
+    Point fb = *(const Point *)b;
+    return (fa.x > fb.x) - (fa.x < fb.x) + (fa.y > fb.y) - (fa.y < fb.y);
 }
 
 // Calcul de la médiane des valeurs dans le buffer FIFO
-float fifo_median(FifoBuffer* buffer) {
-    if (buffer->count == 0) return 0.0f;
+Point fifo_median(FifoBuffer* buffer) {
+	Point p = {.x = 0, .y = 0};
+    if (buffer->count == 0) return p;
 
     // Copie du buffer pour le tri
-    float sorted[FIFO_SIZE];
-    memcpy(sorted, buffer->values, buffer->count * sizeof(float));
+    Point sorted[FIFO_SIZE];
+    memcpy(sorted, buffer->points, buffer->count * sizeof(Point));
 
     // Tri du tableau copié
-    qsort(sorted, buffer->count, sizeof(float), compare_floats);
+    qsort(sorted, buffer->count, sizeof(Point), compare_points);
 
     // Calcul de la médiane
     if (buffer->count % 2 == 0) {
         // Nombre pair d'éléments
-        return (sorted[buffer->count/2 - 1] + sorted[buffer->count/2]) / 2.0f;
+    	Point a = sorted[buffer->count/2 - 1];
+    	Point b = sorted[buffer->count/2];
+    	float x = (a.x + b.x) / 2.0f;
+    	float y = (a.y + b.y) / 2.0f;
+    	p.x = x;
+    	p.y = y;
+        return p;
     } else {
         // Nombre impair d'éléments
         return sorted[buffer->count/2];

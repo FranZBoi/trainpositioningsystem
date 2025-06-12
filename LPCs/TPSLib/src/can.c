@@ -9,7 +9,9 @@
 #include <string.h>
 #include <can.h>
 #include <callback.h>
-#include <time.h>
+
+uint8_t can1_enabled = 0;
+uint8_t can2_enabled = 0;
 
 void can_check_interrupt(LPC_CAN_TypeDef *can, uint32_t status, uint32_t trigger) {
 	if (status & 1) {
@@ -30,23 +32,21 @@ void can_check_interrupt(LPC_CAN_TypeDef *can, uint32_t status, uint32_t trigger
 
         uint32_t dataA = can->RDA;
 
-    	for (uint32_t i = 0; i < 4; i++) {
+    	for (uint32_t i = 0; i < 4; i++)
     		if (received_message.dlc >= i + 1) {
     			received_message.data[i] = (dataA >> (i * 8)) & 0xFF;
     		} else {
     			received_message.data[i] = 0;
     		}
-    	}
 
         uint32_t dataB = can->RDB;
 
-    	for (uint32_t i = 4; i < 8; i++) {
+    	for (uint32_t i = 4; i < 8; i++)
     		if (received_message.dlc >= i + 1) {
     			received_message.data[i] = (dataB >> ((i - 4) * 8)) & 0xFF;
     		} else {
     			received_message.data[i] = 0;
     		}
-    	}
 
     	/*
     	 * Release the Receive Buffer
@@ -62,9 +62,11 @@ void can_check_interrupt(LPC_CAN_TypeDef *can, uint32_t status, uint32_t trigger
 }
 
 void CAN_IRQHandler(void) {
+	if (can1_enabled)
+		can_check_interrupt(LPC_CAN1, LPC_CAN1->ICR, 1);
 
-	can_check_interrupt(LPC_CAN1, LPC_CAN1->ICR, 1);
-	can_check_interrupt(LPC_CAN2, LPC_CAN2->ICR, 2);
+	if (can2_enabled)
+		can_check_interrupt(LPC_CAN2, LPC_CAN2->ICR, 2);
 }
 
 uint32_t can_config_btr(uint32_t can_baudrate) {
@@ -114,7 +116,9 @@ void can_config(LPC_CAN_TypeDef *can, uint32_t can_baudrate) {
 		 *
 		 * Table 80, Page 108
 		 */
-		LPC_PINCON->PINSEL0 |= 0b1111 << 10;
+		LPC_PINCON->PINSEL1 |= 0b1111 << 10;
+
+		can1_enabled = 1;
 
 	} else if (can == LPC_CAN2) {
 
@@ -131,6 +135,8 @@ void can_config(LPC_CAN_TypeDef *can, uint32_t can_baudrate) {
 		 * Table 80, Page 108
 		 */
 		LPC_PINCON->PINSEL0 |= 0b1010 << 8;
+
+		can2_enabled = 1;
 	}
 
 	/*
@@ -266,10 +272,6 @@ int can_send_simple(LPC_CAN_TypeDef *can, uint32_t id, uint8_t rtr, uint8_t type
 
 int can_send(LPC_CAN_TypeDef *can, can_msg_t *msg) {
 
-	uint32_t time = time_current();
-
-	uint32_t max_time = time + CAN_WAIT_TIMEOUT;
-
 	// A do while to make sure the message has a buffer available
 	do {
 
@@ -298,7 +300,7 @@ int can_send(LPC_CAN_TypeDef *can, can_msg_t *msg) {
 			can_send_buf(can, msg, &can->TFI3, &can->TID3, &can->TDA3, &can->TDB3, 3);
 			return 0;
 		}
-	} while(time_current() < max_time);
+	} while(1);
 
 	return -1;
 }

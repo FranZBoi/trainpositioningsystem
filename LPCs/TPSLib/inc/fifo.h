@@ -9,22 +9,21 @@
 #define FIFO_H_
 
 #include <stdbool.h>
+#include <point.h>
 
 // Définitions pour le buffer circulaire FIFO
-#define FIFO_SIZE 10
+#define FIFO_SIZE 5
 
 typedef struct {
-    float values[FIFO_SIZE];
+    Point points[FIFO_SIZE];
     int head;
     int count;
     bool is_full;
 } FifoBuffer;
 
 void fifo_init(FifoBuffer* buffer);
-void fifo_add(FifoBuffer* buffer, float value);
+void fifo_add(FifoBuffer* buffer, Point point);
 
-int compare_floats(const void* a, const void* b);
-
-float fifo_median(FifoBuffer* buffer);
+Point fifo_median(FifoBuffer* buffer);
 
 #endif /* FIFO_H_ */
