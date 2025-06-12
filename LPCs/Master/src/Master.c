@@ -85,7 +85,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (config.freq >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending FREQ: %d\n", config.freq);
+#endif
             break;
 
         case CONFIG_SAT0_X:
@@ -95,7 +98,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat0_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT0_X: %.1f\n", config.satellites[0].x);
+#endif
             break;
 
         case CONFIG_SAT0_Y:
@@ -105,7 +111,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat0_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT0_Y: %.1f\n", config.satellites[0].y);
+#endif
             break;
 
         case CONFIG_SAT0_TRIG:
@@ -116,7 +125,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[0].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT0_TRIG: %d\n", config.satellites[0].trigger);
+#endif
             break;
 
         case CONFIG_SAT0_ECHO:
@@ -127,7 +139,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[0].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT0_ECHO: %d\n", config.satellites[0].echo);
+#endif
             break;
 
         // Répéter pour SAT1
@@ -138,7 +153,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat1_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT1_X: %.1f\n", config.satellites[1].x);
+#endif
             break;
 
         case CONFIG_SAT1_Y:
@@ -148,7 +166,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat1_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT1_Y: %.1f\n", config.satellites[1].y);
+#endif
             break;
 
         case CONFIG_SAT1_TRIG:
@@ -159,7 +180,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[1].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT1_TRIG: %d\n", config.satellites[1].trigger);
+#endif
             break;
 
         case CONFIG_SAT1_ECHO:
@@ -170,7 +194,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[1].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT1_ECHO: %d\n", config.satellites[1].echo);
+#endif
             break;
 
         // Répéter pour SAT2
@@ -181,7 +208,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat2_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT2_X: %.1f\n", config.satellites[2].x);
+#endif
             break;
 
         case CONFIG_SAT2_Y:
@@ -191,7 +221,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat2_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT2_Y: %.1f\n", config.satellites[2].y);
+#endif
             break;
 
         case CONFIG_SAT2_TRIG:
@@ -202,7 +235,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[2].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT2_TRIG: %d\n", config.satellites[2].trigger);
+#endif
             break;
 
         case CONFIG_SAT2_ECHO:
@@ -213,7 +249,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[2].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT2_ECHO: %d\n", config.satellites[2].echo);
+#endif
             break;
 
         // Répéter pour SAT3
@@ -224,7 +263,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat3_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT3_X: %.1f\n", config.satellites[3].x);
+#endif
             break;
 
         case CONFIG_SAT3_Y:
@@ -234,7 +276,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat3_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT3_Y: %.1f\n", config.satellites[3].y);
+#endif
             break;
 
         case CONFIG_SAT3_TRIG:
@@ -245,7 +290,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[3].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT3_TRIG: %d\n", config.satellites[3].trigger);
+#endif
             break;
 
         case CONFIG_SAT3_ECHO:
@@ -256,7 +304,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[3].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT3_ECHO: %d\n", config.satellites[3].echo);
+#endif
             break;
 
         // Répéter pour SAT4
@@ -267,7 +318,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat4_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT4_X: %.1f\n", config.satellites[4].x);
+#endif
             break;
 
         case CONFIG_SAT4_Y:
@@ -277,7 +331,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat4_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT4_Y: %.1f\n", config.satellites[4].y);
+#endif
             break;
 
         case CONFIG_SAT4_TRIG:
@@ -288,7 +345,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[4].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT4_TRIG: %d\n", config.satellites[4].trigger);
+#endif
             break;
 
         case CONFIG_SAT4_ECHO:
@@ -299,7 +359,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[4].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT4_ECHO: %d\n", config.satellites[4].echo);
+#endif
             break;
 
         // Répéter pour SAT5
@@ -310,7 +373,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat5_x >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT5_X: %.1f\n", config.satellites[5].x);
+#endif
             break;
 
         case CONFIG_SAT5_Y:
@@ -320,7 +386,10 @@ void send_next_sdo_config(void) {
             temp_buf[1] = (sat5_y >> 8) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 2, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT5_Y: %.1f\n", config.satellites[5].y);
+#endif
             break;
 
         case CONFIG_SAT5_TRIG:
@@ -331,7 +400,10 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[5].trigger >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT5_TRIG: %d\n", config.satellites[5].trigger);
+#endif
             break;
 
         case CONFIG_SAT5_ECHO:
@@ -342,11 +414,17 @@ void send_next_sdo_config(void) {
             temp_buf[3] = (config.satellites[5].echo >> 24) & 0xFF;
             data = temp_buf;
             canopen_send_sdo_write(NODE_ID, 4, index, subindex, data);
+
+#if DEBUG_PRINT
             printf("Sending SAT5_ECHO: %d\n", config.satellites[5].echo);
+#endif
             break;
 
         case CONFIG_COMPLETE:
+
+#if DEBUG_PRINT
             printf("Configuration complete! Switching to OPERATIONAL\n");
+#endif
             canopen_send_NMT(CODE_FUNC_NMT_ENTER_OP, NODE_ID);
             break;
 
@@ -383,7 +461,10 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
 
     // Si on passe en PRE-OP et qu'aucune configuration n'est en cours
     if (status == STATE_PREOP && !config_in_progress && !sdo_error_received) {
+
+#if DEBUG_PRINT
         printf("Node in PRE-OP, starting SDO configuration sequence\n");
+#endif
         config_in_progress = true;
         current_config_state = CONFIG_FREQ;
         sdo_error_received = false;
@@ -394,7 +475,9 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
     if (status == STATE_PREOP && previous_status != STATE_PREOP) {
         sdo_error_received = false;
         if (!config_in_progress) {
+#if DEBUG_PRINT
             printf("Node back to PRE-OP, ready for new configuration\n");
+#endif
         }
     }
 
@@ -407,7 +490,9 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 
     // Vérifier si c'est une réponse SDO positive
     if (can_received_msg.data[0] == SDO_ANSWER_WRITE_CMD) { // SDO response success
+#if DEBUG_PRINT
         printf("SDO config step completed successfully\n");
+#endif
 
         // Passer à l'étape suivante
         if (current_config_state < CONFIG_COMPLETE) {
@@ -416,7 +501,9 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
         }
     }
     else if (can_received_msg.data[0] == SDO_ABORD_COMMAND) { // SDO error
+#if DEBUG_PRINT
         printf("SDO error received during configuration\n");
+#endif
         sdo_error_received = true;
         config_in_progress = false;
         current_config_state = CONFIG_IDLE;

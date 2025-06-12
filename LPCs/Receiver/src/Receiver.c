@@ -308,12 +308,10 @@ int main(void) {
     can_config(LPC_CAN2, 250000);
 	canopen_init(LPC_CAN2);
 
-    // chaine 1 premier = 1
-    // chaine 1 milieu = 2
-    // dernier = 3
-
-	if (!init_dictionary()){
-		fprintf(stderr, "Init dictionary error.\n");
+	if (!init_dictionary()) {
+#if DEBUG_PRINT
+		printf("Init dictionary error.\n");
+#endif
 		return EXIT_FAILURE;
 	}
 
