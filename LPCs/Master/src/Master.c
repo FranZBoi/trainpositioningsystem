@@ -11,14 +11,11 @@
 #include <lcd.h>
 #include <circular_buffer.h>
 #include <obj_dict.h>
-
 #include "gui.h"
 
-#define DEBUG_PRINT 0
+#define DEBUG_PRINT 1
 
 #define TRAIN_UID 72
-
-#define NODE_ID 0x42
 
 #define REFRESH_HZ 2
 
@@ -41,7 +38,6 @@ typedef struct {
 
 // Configuration à envoyer au receiver
 master_config_t config = {
-#if USE_DEFAULT_SAT_CONFIG
 	.freq = REFRESH_HZ, // HZ
     .satellites = {
         {SAT0_POS_X, SAT0_POS_Y, SAT0_TRIG, SAT0_ECHO},
@@ -51,10 +47,6 @@ master_config_t config = {
         {SAT4_POS_X, SAT4_POS_Y, SAT4_TRIG, SAT4_ECHO},
         {SAT5_POS_X, SAT5_POS_Y, SAT5_TRIG, SAT5_ECHO}
     }
-#else
-    .freq = 0, // HZ
-    .satellites = { {0} }
-#endif
 };
 
 // État de la configuration SDO
@@ -155,7 +147,7 @@ void send_next_sdo_config(void) {
 
         // Répéter pour SAT1
         case CONFIG_SAT1_X:
-            index = 0x2101; subindex = SUBIDX_POS_X;
+            index = INDEX_SAT1; subindex = SUBIDX_POS_X;
             int16_t sat1_x = TO_Q14_1(config.satellites[1].x);
             temp_buf[0] = sat1_x & 0xFF;
             temp_buf[1] = (sat1_x >> 8) & 0xFF;
@@ -168,7 +160,7 @@ void send_next_sdo_config(void) {
             break;
 
         case CONFIG_SAT1_Y:
-            index = 0x2101; subindex = SUBIDX_POS_Y;
+            index = INDEX_SAT1; subindex = SUBIDX_POS_Y;
             int16_t sat1_y = TO_Q14_1(config.satellites[1].y);
             temp_buf[0] = sat1_y & 0xFF;
             temp_buf[1] = (sat1_y >> 8) & 0xFF;
@@ -181,7 +173,7 @@ void send_next_sdo_config(void) {
             break;
 
         case CONFIG_SAT1_TRIG:
-            index = 0x2101; subindex = SUBIDX_TRIGGER;
+            index = INDEX_SAT1; subindex = SUBIDX_TRIGGER;
             temp_buf[0] = config.satellites[1].trigger & 0xFF;
             temp_buf[1] = (config.satellites[1].trigger >> 8) & 0xFF;
             temp_buf[2] = (config.satellites[1].trigger >> 16) & 0xFF;
@@ -195,7 +187,7 @@ void send_next_sdo_config(void) {
             break;
 
         case CONFIG_SAT1_ECHO:
-            index = 0x2101; subindex = SUBIDX_ECHO;
+            index = INDEX_SAT1; subindex = SUBIDX_ECHO;
             temp_buf[0] = config.satellites[1].echo & 0xFF;
             temp_buf[1] = (config.satellites[1].echo >> 8) & 0xFF;
             temp_buf[2] = (config.satellites[1].echo >> 16) & 0xFF;
@@ -524,6 +516,7 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 int main(void) {
 
 	time_init();
+	gui_init();
 
 	uart0.port = (LPC_UART_TypeDef *)LPC_UART0;
 	uart0.tx_rx_routing_0 = 0b0101 << 4;
@@ -538,13 +531,9 @@ int main(void) {
 	callback_register(CANOPEN_HEARTBEAT_CALLBACK, &can_receive_hb);
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
 
-	//gui_init();
-
     while(1) {
     	callback_manage();
-        //handle_navigation();
-
-        //delay_ms(10);
+        handle_navigation();
     }
 
     return 0;
