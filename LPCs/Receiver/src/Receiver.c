@@ -16,7 +16,6 @@
 #define REFRESH_HZ 2
 #define HEARBEAT_PERIOD_HZ 1
 
-#define TO_Q14_1(x) ((int16_t)((x) * 100.0)) // Add pos in dictionnary
 #define FROM_Q14_1(x_q14) (((double)(x_q14)) / 100.0) // Get pos from dictionnary
 
 typedef struct {
@@ -29,36 +28,35 @@ rcwl_instance *satellites[SAT_QUANTITY];
 Point sat_positions[SAT_QUANTITY];
 
 od_tab_t object_dictionary = {.current_size = 0};
-canopen_state_t heartbeat_state = STATE_OPERATIONAL;
+canopen_state_t heartbeat_state = STATE_PREOP;
 
-typedef struct {
-    uint8_t node_id;
-    uint16_t freq;
+void update_sat_position(uint16_t index, uint8_t subindex, uint32_t value){
+	double val = FROM_Q14_1(value);
+	if (subindex == SUBIDX_POS_X)
+		sat_positions[index].x = val;
+	else
+		sat_positions[index].y = val;
+}
 
-    struct {
-        double x;
-        double y;
-        uint32_t trigger;
-        uint32_t echo;
-    } satellites[6];
-} canopen_vars_t;
+bool init_satellite_instances(void) {
+	for (int i = 0; i < SAT_QUANTITY; i++) {
+		uint16_t idx = INDEX_SAT0 + i;
 
-canopen_vars_t canopen_vars = {
-    .node_id = NODE_ID,
-    .freq = REFRESH_HZ, // HZ
-#if USE_DEFAULT_SAT_CONFIG
-    .satellites = {
-        {SAT0_POS_X, SAT0_POS_Y, SAT0_TRIG, SAT0_ECHO},
-        {SAT1_POS_X, SAT1_POS_Y, SAT1_TRIG, SAT1_ECHO},
-        {SAT2_POS_X, SAT2_POS_Y, SAT2_TRIG, SAT2_ECHO},
-        {SAT3_POS_X, SAT3_POS_Y, SAT3_TRIG, SAT3_ECHO},
-        {SAT4_POS_X, SAT4_POS_Y, SAT4_TRIG, SAT4_ECHO},
-        {SAT5_POS_X, SAT5_POS_Y, SAT5_TRIG, SAT5_ECHO}
-    }
-#else
-    .satellites = { {0} }
-#endif
-};
+		od_entry_t *entry_trig = get_entry(&object_dictionary, idx, SUBIDX_TRIGGER);
+		od_entry_t *entry_echo = get_entry(&object_dictionary, idx, SUBIDX_ECHO);
+
+		if (entry_trig && entry_echo) {
+			uint32_t trig = entry_trig->value.u_val;
+			uint32_t echo = entry_echo->value.u_val;
+
+			satellites[i] = rcwl_init(trig, echo);
+		} else {
+			satellites[i] = NULL;
+			return false;
+		}
+	}
+	return true;
+}
 
 void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 	if (heartbeat_state != STATE_OPERATIONAL) return;
@@ -72,7 +70,6 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 	rcwl_trigger_off(satellites[0]);
 
 	bool status[SAT_QUANTITY] = {0};
-	//bool any_timeout = false;
 
 	// Compter le nombre de valeurs valides
 	int valid_count = 0;
@@ -81,19 +78,8 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 		status[i] = rcwl_wait(satellites[i]);
 		if (status[i]) {
 			valid_count++;
-		} else {
-			//any_timeout = true;
 		}
 	}
-/*
-	if (any_timeout) {
-		printf("Warn: Sat waits timeout");
-		for (int i = 0; i < SAT_QUANTITY; i++) {
-			printf(" | SAT%d: %d (%d)", i + 1, status[i], satellites[i]->echo_duration);
-		}
-		printf("\n");
-	}
-*/
 	if (valid_count >= 3) {
 
 		float distances[SAT_QUANTITY];
@@ -167,8 +153,14 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 }
 
 void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
-	/*
 	can_msg_t can_received_msg = *(can_msg_t *)data;
+
+	printf("SDO Message Reçu (ID: 0x%X, DLC: %u): ", can_received_msg.id, can_received_msg.dlc);
+	for (int i = 0; i < can_received_msg.dlc; i++) {
+		printf("%02X ", can_received_msg.data[i]);
+	}
+	printf("\n");
+
 	uint16_t index = (can_received_msg.data[1] | (can_received_msg.data[2] << 8)); // little endian
 	uint8_t subindex = can_received_msg.data[3];
 	int32_t i_value = 0;
@@ -214,28 +206,26 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 			}
 		}
 		if (entry->is_signed){
-			if (!master_update_entry(entry, (void *)&i_value)){
+			if (!slave_update_entry(entry, (void *)&i_value)){
 				canopen_send_sdo_error(NODE_ID, index, subindex);
 				return;
 			}
+			if (index >= INDEX_SAT0 && subindex <= SUBIDX_POS_Y)
+				update_sat_position((index-INDEX_SAT0), subindex, i_value);
 		}else{
-			if (!master_update_entry(entry, (void *)&u_value)){
+			if (!slave_update_entry(entry, (void *)&u_value)){
 				canopen_send_sdo_error(NODE_ID, index, subindex);
 				return;
 			}
 		}
 
 		canopen_send_sdo_answer_write(NODE_ID, index, subindex);
-	}else if (!expected_size){ // READ - only slave
-		uint8_t temp[4]; // use only if big-endian
-		uint8_t *data = get_entry_le_bytes(entry, temp);
-		canopen_send_sdo_answer_read(NODE_ID, entry->size, index, subindex, data);
 	}
-	// Don't know the command
 	else{
+		// Don't know the command
 		canopen_send_sdo_error(NODE_ID, index, subindex);
 	}
-	*/
+
 	callback_ack(CANOPEN_SDO_CALLBACK);
 }
 
@@ -245,6 +235,7 @@ void can_receive_nmt(uint32_t flag, void *data, uint32_t data_len) {
 			(can_received_msg.data[0] == CODE_FUNC_NMT_ENTER_OP) &&
 			(heartbeat_state != STATE_OPERATIONAL)){
 		heartbeat_state = STATE_OPERATIONAL;
+		init_satellite_instances();
 	}
 	callback_ack(CANOPEN_NMT_CALLBACK);
 }
@@ -254,88 +245,33 @@ void can_send_hb(uint32_t flag, void *data, uint32_t data_len) {
 	callback_ack(TIMER1_MR0_CALLBACK);
 }
 
-bool update_sat_positions_in_dict(void) {
-	for (int i = 0; i < SAT_QUANTITY; i++) {
-		uint16_t idx = INDEX_SAT0 + i;
-
-		od_entry_t *entry_x = get_entry(&object_dictionary, idx, SUBIDX_POS_X);
-		od_entry_t *entry_y = get_entry(&object_dictionary, idx, SUBIDX_POS_Y);
-
-		if (entry_x && entry_y) {
-			double x_q14 = FROM_Q14_1(entry_x->value.i_val);
-			double y_q14 = FROM_Q14_1(entry_y->value.i_val);
-
-			sat_positions[i].x = x_q14;
-			sat_positions[i].y = y_q14;
-		} else {
-			return false;
-		}
-	}
-	return true;
-}
-
-bool init_satellite_instances(void) {
-	for (int i = 0; i < SAT_QUANTITY; i++) {
-		uint16_t idx = INDEX_SAT0 + i;
-
-		od_entry_t *entry_trig = get_entry(&object_dictionary, idx, SUBIDX_TRIGGER);
-		od_entry_t *entry_echo = get_entry(&object_dictionary, idx, SUBIDX_ECHO);
-
-		if (entry_trig && entry_echo) {
-			uint32_t trig = entry_trig->value.u_val;
-			uint32_t echo = entry_echo->value.u_val;
-
-			satellites[i] = rcwl_init(trig, echo);
-		} else {
-			satellites[i] = NULL;
-			return false;
-		}
-	}
-	return true;
-}
-
 bool init_dictionary(void) {
     bool res = true;
+    uint8_t node_id = NODE_ID;
+    uint16_t no_data = NO_DATA;
     // Entrées globales
-    res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_ID, OD_ACCESS_RO, SIGNE_NODE_ID, &canopen_vars.node_id);
-    res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &canopen_vars.freq);
+    res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_ID, OD_ACCESS_RO, SIGNE_NODE_ID, &node_id);
+    res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &no_data);
 
     for (int i = 0; i < NB_SATELLITE; i++) {
         uint16_t idx = INDEX_SAT0 + i;
-        int16_t x_q14 = TO_Q14_1(canopen_vars.satellites[i].x);
-        int16_t y_q14 = TO_Q14_1(canopen_vars.satellites[i].y);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &no_data);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &no_data);
 
-        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &x_q14);
-        res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &y_q14);
-
-        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
-        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &canopen_vars.satellites[i].echo);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &no_data);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &no_data);
     }
 
     return res;
 }
 
-// Launch only if the dict is field
-bool load_sat_config(bool update_pins) {
-	if (update_pins) {
-		if (!init_satellite_instances()){
-			fprintf(stderr, "Init satellite instances error.\n");
-			return false;
-		}
-	}
-	if (!update_sat_positions_in_dict()){
-		fprintf(stderr, "Update satellite positions error.\n");
-		return false;
-	}
-	return true;
-}
 
 int main(void) {
 
     time_init();
 
-    can_config(LPC_CAN2, 250000);
-	canopen_init(LPC_CAN2);
+    can_config(LPC_CAN1, 250000);
+	canopen_init(LPC_CAN1);
 
     // chaine 1 premier = 1
     // chaine 1 milieu = 2
@@ -346,12 +282,7 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
-#ifdef USE_DEFAULT_SAT_CONFIG
-	if (!load_sat_config(true)){
-		return EXIT_FAILURE;
-	}
-#endif
-
+	canopen_send_sdo_answer_write(NODE_ID, 0x2001, 0x00);
 	// send pdo only if dico is ready
     callback_register(TIMER0_MR0_CALLBACK, can_send_pdo);
     callback_register(TIMER1_MR0_CALLBACK, can_send_hb);
