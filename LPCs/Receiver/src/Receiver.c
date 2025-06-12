@@ -46,7 +46,8 @@ typedef struct {
 
 canopen_vars_t canopen_vars = {
     .node_id = NODE_ID,
-    .freq = REFRESH_HZ, // Hz
+    .freq = REFRESH_HZ, // HZ
+#if USE_DEFAULT_SAT_CONFIG
     .satellites = {
         {SAT0_POS_X, SAT0_POS_Y, SAT0_TRIG, SAT0_ECHO},
         {SAT1_POS_X, SAT1_POS_Y, SAT1_TRIG, SAT1_ECHO},
@@ -55,6 +56,9 @@ canopen_vars_t canopen_vars = {
         {SAT4_POS_X, SAT4_POS_Y, SAT4_TRIG, SAT4_ECHO},
         {SAT5_POS_X, SAT5_POS_Y, SAT5_TRIG, SAT5_ECHO}
     }
+#else
+    .satellites = { {0} }
+#endif
 };
 
 void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
@@ -300,14 +304,12 @@ bool init_satellite_instances(void) {
 
 bool init_dictionary(void) {
     bool res = true;
-
     // Entrées globales
     res &= add_entry(&object_dictionary, INDEX_NODE_ID, 0x00, SIZE_ID, OD_ACCESS_RO, SIGNE_NODE_ID, &canopen_vars.node_id);
     res &= add_entry(&object_dictionary, INDEX_FREQ, 0x00, SIZE_FREQ, OD_ACCESS_RO, SIGNE_FREQ, &canopen_vars.freq);
 
     for (int i = 0; i < NB_SATELLITE; i++) {
         uint16_t idx = INDEX_SAT0 + i;
-
         int16_t x_q14 = TO_Q14_1(canopen_vars.satellites[i].x);
         int16_t y_q14 = TO_Q14_1(canopen_vars.satellites[i].y);
 
@@ -316,11 +318,13 @@ bool init_dictionary(void) {
 
         res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
         res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].echo);
+
     }
 
     return res;
 }
 
+// Launch only if the dict is field
 bool load_sat_config(bool update_pins) {
 	if (update_pins) {
 		if (!init_satellite_instances()){
@@ -351,9 +355,11 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
+#ifdef USE_DEFAULT_SAT_CONFIG
 	if (!load_sat_config(true)){
 		return EXIT_FAILURE;
 	}
+#endif
 
     callback_register(TIMER0_MR0_CALLBACK, can_send_pdo);
     callback_register(TIMER1_MR0_CALLBACK, can_send_hb);

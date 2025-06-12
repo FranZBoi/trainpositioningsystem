@@ -13,6 +13,8 @@
 #include <stdbool.h>
 #include <limits.h>
 
+#define USE_DEFAULT_SAT_CONFIG 1
+
 #define NB_SATELLITE 6 // same macro on Receiver...
 
 #define OD_SIZE 2 + (NB_SATELLITE * 4)  // 1 Node ID + 1 Freq + 6*4 satellites = 26
@@ -41,6 +43,8 @@
 #define SIGNE_PIN false
 #define SIGNE_FREQ false
 #define SIGNE_NODE_ID false
+
+#if USE_DEFAULT_SAT_CONFIG
 
 // === SATELLITE 0 ===
 #define SAT0_POS_X   73.5
@@ -77,6 +81,8 @@
 #define SAT5_POS_Y   131.0
 #define SAT5_TRIG    2.0
 #define SAT5_ECHO    0.0
+
+#endif
 
 #define OD_ACCESS_RO 0x01  // Read only
 #define OD_ACCESS_WO 0x02  // Write only
