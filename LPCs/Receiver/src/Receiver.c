@@ -16,9 +16,8 @@
 #define REFRESH_HZ 2
 #define HEARBEAT_PERIOD_HZ 1
 
-#define TO_Q14_1(x) ((int16_t)((x) * 10.0)) // Add pos in dictionnary
-#define FROM_Q14_1(x_q14) (((double)(x_q14)) / 10.0) // Get pos from dictionnary
-#define Q14_1_TO_CM(x_q14) ((int16_t)((FROM_Q14_1(x_q14)) * 10.0))  // Get pos in cm from dictionnary
+#define TO_Q14_1(x) ((int16_t)((x) * 100.0)) // Add pos in dictionnary
+#define FROM_Q14_1(x_q14) (((double)(x_q14)) / 100.0) // Get pos from dictionnary
 
 typedef struct {
 	int16_t x;
@@ -167,18 +166,10 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 	callback_ack(TIMER0_MR0_CALLBACK);
 }
 
-void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
-
-	//circbuf_put_array(&buf, data, sizeof(point_can_t));
-
-	//uart_send(&uart0);
-
-	callback_ack(CANOPEN_PDO_CALLBACK);
-}
-
-// Pas besoin de verifier si le message est bien dedie au slave (node-id) car deja fait dans la callback dispatcheuse
 void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
-	/*uint16_t index = (can_received_msg.data[1] | (can_received_msg.data[2] << 8)); // little endian
+	/*
+	can_msg_t can_received_msg = *(can_msg_t *)data;
+	uint16_t index = (can_received_msg.data[1] | (can_received_msg.data[2] << 8)); // little endian
 	uint8_t subindex = can_received_msg.data[3];
 	int32_t i_value = 0;
 	uint32_t u_value = 0;
@@ -186,7 +177,7 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 
 	od_entry_t *entry = get_entry(&object_dictionary, index, subindex);
 	if (NULL == entry){
-		send_sdo_error(NODE_ID, index, subindex);
+		canopen_send_sdo_error(NODE_ID, index, subindex);
 		return;
 	}
 
@@ -211,7 +202,7 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 	// Write
 	if (expected_size > 0){
 		if (entry->size != expected_size){
-			send_sdo_error(NODE_ID, index, subindex);
+			canopen_send_sdo_error(NODE_ID, index, subindex);
 			return;
 		}
 		for (int i = 0; i < expected_size; i++) {
@@ -224,26 +215,27 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
 		}
 		if (entry->is_signed){
 			if (!master_update_entry(entry, (void *)&i_value)){
-				send_sdo_error(NODE_ID, index, subindex);
+				canopen_send_sdo_error(NODE_ID, index, subindex);
 				return;
 			}
 		}else{
 			if (!master_update_entry(entry, (void *)&u_value)){
-				send_sdo_error(NODE_ID, index, subindex);
+				canopen_send_sdo_error(NODE_ID, index, subindex);
 				return;
 			}
 		}
 
-		send_sdo_answer_write(NODE_ID, index, subindex);
+		canopen_send_sdo_answer_write(NODE_ID, index, subindex);
 	}else if (!expected_size){ // READ - only slave
 		uint8_t temp[4]; // use only if big-endian
 		uint8_t *data = get_entry_le_bytes(entry, temp);
-		send_sdo_answer_read(NODE_ID, entry->size, index, subindex, data);
+		canopen_send_sdo_answer_read(NODE_ID, entry->size, index, subindex, data);
 	}
 	// Don't know the command
 	else{
-		send_sdo_error(NODE_ID, index, subindex);
-	}*/
+		canopen_send_sdo_error(NODE_ID, index, subindex);
+	}
+	*/
 	callback_ack(CANOPEN_SDO_CALLBACK);
 }
 
@@ -316,9 +308,8 @@ bool init_dictionary(void) {
         res &= add_entry(&object_dictionary, idx, SUBIDX_POS_X, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &x_q14);
         res &= add_entry(&object_dictionary, idx, SUBIDX_POS_Y, SIZE_POS, OD_ACCESS_RW, SIGNE_POS, &y_q14);
 
-        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
-        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RO, SIGNE_PIN, &canopen_vars.satellites[i].echo);
-
+        res &= add_entry(&object_dictionary, idx, SUBIDX_TRIGGER, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &canopen_vars.satellites[i].trigger);
+        res &= add_entry(&object_dictionary, idx, SUBIDX_ECHO, SIZE_PIN, OD_ACCESS_RW, SIGNE_PIN, &canopen_vars.satellites[i].echo);
     }
 
     return res;
@@ -361,11 +352,11 @@ int main(void) {
 	}
 #endif
 
+	// send pdo only if dico is ready
     callback_register(TIMER0_MR0_CALLBACK, can_send_pdo);
     callback_register(TIMER1_MR0_CALLBACK, can_send_hb);
 
 	callback_register(CANOPEN_SDO_CALLBACK, &can_receive_sdo);
-	callback_register(CANOPEN_PDO_CALLBACK, &can_receive_pdo);
 	callback_register(CANOPEN_NMT_CALLBACK, &can_receive_nmt);
 
     timer_reset(LPC_TIM0);
