@@ -1,22 +1,15 @@
 # TPS
 
-## UART
+> Auteur: Tom Andrivet, Francesco Corvaglia, Aymeric Gros
 
-> Don't forgot: Rx go on Tx and Tx on Rx.
+## Dossiers
 
-Pins:
-
-Bits | Pin | UART | Function in PINSELx
--|-|-|-
-1:0 | P0.0 | TX UART3 | 01
-3:2 | P0.1 | RX UART3 | 01
-5:4 | P0.2 | TX UART0 | 01
-7:6 | P0.3 | RX UART0 | 01
-21:20 | P0.10 | TX UART2 | 01
-23:22 | P0.11 | RX UART2 | 01
-
-> Note: Can be activate on different pins. Look the doc Section 8.5.1, page 108.
-
-## Ultrasonic Captor
-
-When the captor looking you, the right circle is the receiver, and the left part is the transmeter.
+```python
+docs/ # Contient un peu de documentation utile pour le projet
+Labo0 # Contient les sources du rapport (markdown & latek)
+LPCs/ # Contient les codes des LPC1769
+maths/ # Contient les algorithmes de maths pour la trilateration utilisée / essayée
+test_command/ # Contient le programme initial pour la communication avec la CS3
+tracker/ # Contient le programme qui permet de visualiser le TPS via UART
+Rapport.pdf # Contient le rapport du TPS
+```

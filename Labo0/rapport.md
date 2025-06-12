@@ -32,8 +32,6 @@ Notre projet ne se contente pas seulement de localiser le train : nous allons é
 
 Ainsi, à travers ce projet, nous cherchons à prouver qu'il est possible de créer un système de positionnement assez précis, tout en abordant les défis techniques liés à la synchronisation des capteurs et au calcul de la position dans un environnement fermé.
 
----
-
 ## Capteurs
 
 Pour simuler les satellites dans notre système de positionnement, nous avons utilisé des capteurs **RCWL-1601**. Ces capteurs sont à la base des capteurs de distance, mais ils ne renvoient pas directement de valeur numérique. Ils fonctionnent de manière un peu différente, avec deux modules principaux : un **transmitter** (T) et un **receiver** (R).
@@ -67,10 +65,8 @@ $$
 $$
 
 Où :
-- $ v $ est la vitesse du son dans l'air, nous utilisons 0.0343 cm/us,
-- $ \text{temps} $ est le temps mesuré grâce au Systick entre l'émission et la réception de l'onde.
-
----
+- $v$ est la vitesse du son dans l'air, nous utilisons 0.0343 cm/us,
+- $\text{temps}$ est le temps mesuré grâce au Systick entre l'émission et la réception de l'onde.
 
 ## Trilatération
 
@@ -93,7 +89,7 @@ Pour simplifier le calcul et les représentations, ces sphères peuvent être pr
 
 ### Modèle mathématique
 
-Pour implémenter la trilatération, nous avons utilisé un système d’équations linéaires basé sur les coordonnées des capteurs et les distances mesurées. Supposons que nous avons trois capteurs avec les coordonnées $ S_1(x_1, y_1) $, $ S_2(x_2, y_2) $, et $ S_3(x_3, y_3) $, et que les distances mesurées par les capteurs sont respectivement $ D_1 $, $ D_2 $, et $ D_3 $. Le but est de trouver les coordonnées du point $ T(x, y) $, qui représente la position du train.
+Pour implémenter la trilatération, nous avons utilisé un système d’équations linéaires basé sur les coordonnées des capteurs et les distances mesurées. Supposons que nous avons trois capteurs avec les coordonnées $S_1(x_1, y_1)$, $S_2(x_2, y_2)$, et $S_3(x_3, y_3)$, et que les distances mesurées par les capteurs sont respectivement $D_1$, $D_2$, et $D_3$. Le but est de trouver les coordonnées du point $T(x, y)$, qui représente la position du train.
 
 Nous commençons par établir les équations à partir des relations géométriques entre les capteurs et le point inconnu. Pour chaque capteur, la distance au point inconnu est donnée par le rayon d'une sphère :
 
@@ -135,13 +131,13 @@ $$
 c_2 = D_1^2 - D_3^2 - x_1^2 + x_3^2 - y_1^2 + y_3^2
 $$
 
-3. **Résolution du système linéaire** : En utilisant la méthode de Cramer, nous calculons les coordonnées $ (x, y) $ du point inconnu, qui représentent la position du train.
+3. **Résolution du système linéaire** : En utilisant la méthode de Cramer, nous calculons les coordonnées $(x, y)$ du point inconnu, qui représentent la position du train.
 
 $$
 \Delta = a_1 \times b_2 - a_2 \times b_1
 $$
 
-Si \( \Delta \neq 0 \), les coordonnées du train sont :
+Si $\Delta \neq 0$, les coordonnées du train sont :
 
 $$
 x = \frac{c_1 \times b_2 - c_2 \times b_1}{\Delta}
@@ -150,7 +146,35 @@ $$
 y = \frac{a_1 \times c_2 - a_2 \times c_1}{\Delta}
 $$
 
----
+## Installation
+
+Afin d'installer les capteurs et satellites de manière optimale pour la trilatération, nous avons conçu un système de référence basé sur les axes $x$ et $y$. Voici les étapes de notre approche :
+
+### Création des axes $x$ et $y$
+
+Pour commencer, nous avons choisi un coin de la table comme point de référence et y avons défini un système de coordonnées cartésiennes. À partir de ce point, nous avons tracé les axes $x$ et $y$ de manière à couvrir toute la surface de la maquette.
+
+### Disposition des capteurs
+
+Nous avons disposé un total de **6 capteurs** sur le toit, organisés de manière à créer des **triangles équilatéraux**. Cette disposition permet de garantir une couverture uniforme de la zone à observer et facilite la trilatération, car chaque capteur mesure la distance à la position du train en utilisant la géométrie des triangles.
+
+![](toit.jpeg)
+
+Les capteurs sont placés à des positions stratégiques pour maximiser la précision des mesures de distance. L'arrangement en triangles équilatéraux assure que les signaux émis par les capteurs se croisent de manière optimale pour la détermination de la position du train, en somme cela augmente la précision.
+
+### Installation des composants électroniques
+
+- **Microcontrôleur LPC1769** : Nous avons utilisé un microcontrôleur **LPC1769**, qui a été monté sur le toit au-dessus de la maquette. Ce microcontrôleur joue un rôle central dans la gestion de la communication entre les capteurs et le système de contrôle, en plus d'effectuer le calcul nécessaire à la trilatération en temps réel.
+
+- **Transceivers CAN** : Nous avons également installé des **transceivers CAN** de la carte **myLab 2**. Ces transceivers permettent de gérer les échanges de données entre le microcontrôleur et le système maître, tout en assurant une communication rapide et fiable sur le bus CAN.
+
+### Relier les capteurs au microcontrôleur
+
+Chaque capteur à ultrasons est relié au microcontrôleur. Cela permet au microcontrôleur de recevoir les distances mesurées par les capteurs et de les utiliser dans le calcul de la position du train. Le microcontrôleur envoie ensuite au master par CAN la position calculée du train.
+
+### Relier le microcontôleur au train
+
+Cela a malheureusement été nécessaire pour synchroniser les capteurs et recevoir des valeurs de distances cohérentes, le TPS est par conséquent fillaire ce qui n'est évidemment pas idéal mais qui permet tout de même de démontrer le fonctionnement
 
 ## Système CANopen
 
@@ -163,6 +187,7 @@ Le **master** agit comme configurateur et collecteur de données, tandis que le 
 ### Concept du Slave
 
 Le **slave** a été conçu selon une approche générique, ce qui signifie qu'au démarrage, il possède un **dictionnaire d'objets vide** mais avec une **structure pré-définie**. Cette structure comprend :
+
 - Les **index et sub-index** de tous les objets possibles
 - Les **types de données** et **tailles** de chaque objet  
 - Les **droits d'accès** (lecture/écriture)
@@ -198,7 +223,7 @@ Lorsque le slave reçoit un SDO contenant les coordonnées d'un satellite (index
 
 #### 1. Phase d'initialisation
 
-```Cepedantensiute pour la partie python
+```
 Slave (démarrage) → Heartbeat [PRE-OPERATIONAL]
 Master ← Heartbeat
 Master → SDO (Configuration fréquence)
@@ -261,6 +286,7 @@ Le programme Python développé permet la **visualisation en temps réel** des p
 ### Fonctionnalités principales
 
 #### 1. Réception des données UART
+
 Le programme lit les données binaires transmises par le master selon le format suivant :
 ```python
 struct_format = "<hhh"  # 3 entiers 16 bits signés (little-endian)
@@ -296,12 +322,13 @@ L'interface utilise **Matplotlib** avec les fonctionnalités suivantes :
 
 Le programme inclut un **mode test** qui génère des points aléatoires pour valider l'interface sans connexion UART :
 ```bash
-python tps_display.py --test
+python main.py --test
 ```
 
 ### Gestion des états
 
 Le système gère différents états transmis par le master :
+
 - **Status 0** : Position trouvée (FOUND) - Le point est affiché
 - **Status 1** : Position perdue (LOST) - Le point n'est pas affiché
 
@@ -309,8 +336,22 @@ Le système gère différents états transmis par le master :
 
 ```bash
 # Mode normal avec port série
-python tps_display.py /dev/ttyUSB0
+python main.py /dev/ttyUSB0
 
 # Mode test
-python tps_display.py --test
+python main.py --test
 ```
+
+## Conclusion
+
+Le Train Positioning System (TPS) que nous avons développé démontre la faisabilité de la trilatération en utilisant des capteurs à ultrasons pour localiser un train en temps réel. Nous avons mis en place un système de positionnement assez précis grâce à une série de capteurs configurés dans un arrangement optimal, ainsi qu'un microcontrôleur pour gérer la communication et les calculs nécessaires.
+
+Ce projet ne se limite pas simplement à localiser le train, mais inclut également une interface de visualisation graphique en temps réel. En connectant les données de position à un programme Python, nous offrons une représentation claire du déplacement du train, tout en garantissant une communication fiable grâce à l’utilisation du protocole CANopen.
+
+La plupart des défis rencontrés ont été surmontés, excepté pour la synchronisation qui a dû être effectuée de manière cablée.
+
+Comme point d'amélioration on peut donc mentionner un système purement sans-fil et qui détecte les bonnes distances en se synchronisant avec le transmetteur. La locomotive sans-fil avait d'ailleurs déjà été faite :
+
+![](loco_wireless.jpg){width=50%}
+
+Elle ne sera au final pas utilisée.
