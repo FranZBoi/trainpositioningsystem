@@ -53,5 +53,6 @@ typedef struct {
 } cs3_packet_t;
 
 cs3_packet_t cs3_packet_create(Command command, const uint32_t *extra_args);
+uint32_t cs3_ids_to_id(uint8_t ids[4]);
 
 #endif /* CS3_PACKET_H_ */

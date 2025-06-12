@@ -9,8 +9,15 @@
 #include "gui.h"
 #include "lcd.h"
 #include "obj_dict.h"
+#include "cs3_packet.h"
+#include "can.h"
+#include "master_utils.h"
 #include <stdio.h>
 #include <string.h>
+
+#define TRAIN_UID 72
+
+extern master_config_t config;
 
 // État global du GUI
 static GuiState gui_state = {
@@ -432,11 +439,11 @@ void send_can_message(void) {
         lcd_draw_str("Envoi CAN:", 1, 70, 110, 255, 255, 255);
         lcd_draw_str(buffer, 1, 70, 125, 255, 255, 255);
 
-        // TODO: Implémenter l'envoi CAN pour la vitesse
-        // Exemple de structure du message:
-        // ID CAN: 0x100 + TRAIN_UID (pour différencier les trains)
-        // Data[0] = 0x01 (commande vitesse)
-        // Data[1] = vitesse (0-100)
+        uint32_t args[2];
+        args[0] = TRAIN_UID;
+        args[1] = can->vitesse;
+        cs3_packet_t packet = cs3_packet_create(COMMAND_SPEED, args);
+        can_send_simple(LPC_CAN1, cs3_ids_to_id(packet.ids), 0, 1, packet.dlc, packet.data);
 
         can->vitesse_modified = 0; // Marquer comme envoyé
     } else {
@@ -446,12 +453,12 @@ void send_can_message(void) {
         lcd_draw_str("Envoi CAN:", 1, 70, 110, 255, 255, 255);
         lcd_draw_str(buffer, 1, 70, 125, 255, 255, 255);
 
-        // TODO: Implémenter l'envoi CAN pour l'aiguillage
-        // Exemple de structure du message:
-        // ID CAN: 0x200 + numéro_aiguillage
-        // Data[0] = 0x02 (commande aiguillage)
-        // Data[1] = numéro_aiguillage (0-14)
-        // Data[2] = état (0=fermé, 1=ouvert)
+        uint32_t args[3];
+        args[0] = (can->current_aiguillage + 1);
+        args[1] = (uint32_t)can->aiguillages[can->current_aiguillage];
+        args[2] = 1;
+        cs3_packet_t packet = cs3_packet_create(COMMAND_SWITCH, args);
+        can_send_simple(LPC_CAN1, cs3_ids_to_id(packet.ids), 0, 1, packet.dlc, packet.data);
     }
 
     // Attendre un peu puis redessiner l'écran
@@ -466,7 +473,9 @@ void save_configuration(void) {
     lcd_draw_str("Configuration", 1, 70, 110, 255, 255, 255);
     lcd_draw_str("Sauvegardee!", 1, 80, 125, 0, 255, 0);
 
-
+    for (config_state_t state = CONFIG_SAT0_X; state <= CONFIG_SAT5_ECHO; state++) {
+    	send_next_sdo_config(config, state);
+    }
 
     gui_state.satellite_state.config_modified = 0; // Marquer comme sauvegardé
 

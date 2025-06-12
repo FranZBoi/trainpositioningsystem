@@ -215,7 +215,7 @@ void can_send_buf(LPC_CAN_TypeDef *can, can_msg_t *msg, volatile uint32_t *TFI, 
 	 *
 	 * Table 331-332, Page 368-369
 	 */
-	*TID = msg->id & 0x7FF;
+	*TID = msg->id & 0xFFFFFFF;
 
 	uint32_t dataA = 0;
 	for (uint32_t i = 0; i < 4; i++)

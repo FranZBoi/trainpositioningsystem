@@ -11,24 +11,12 @@
 #include <lcd.h>
 #include <circular_buffer.h>
 #include <obj_dict.h>
+#include "master_utils.h"
 #include "gui.h"
 
 #define DEBUG_PRINT 1
 
-#define TRAIN_UID 72
-
 #define REFRESH_HZ 2
-
-// Configuration des satellites à envoyer au receiver
-typedef struct {
-    double x, y;
-    uint32_t trigger, echo;
-} satellite_config_t;
-
-typedef struct {
-    uint16_t freq;
-    satellite_config_t satellites[6];
-} master_config_t;
 
 typedef struct {
 	int16_t x;
@@ -49,258 +37,12 @@ master_config_t config = {
     }
 };
 
-// État de la configuration SDO
-typedef enum {
-    CONFIG_IDLE,
-    CONFIG_FREQ,
-    CONFIG_SAT0_X, CONFIG_SAT0_Y, CONFIG_SAT0_TRIG, CONFIG_SAT0_ECHO,
-    CONFIG_SAT1_X, CONFIG_SAT1_Y, CONFIG_SAT1_TRIG, CONFIG_SAT1_ECHO,
-    CONFIG_SAT2_X, CONFIG_SAT2_Y, CONFIG_SAT2_TRIG, CONFIG_SAT2_ECHO,
-    CONFIG_SAT3_X, CONFIG_SAT3_Y, CONFIG_SAT3_TRIG, CONFIG_SAT3_ECHO,
-    CONFIG_SAT4_X, CONFIG_SAT4_Y, CONFIG_SAT4_TRIG, CONFIG_SAT4_ECHO,
-    CONFIG_SAT5_X, CONFIG_SAT5_Y, CONFIG_SAT5_TRIG, CONFIG_SAT5_ECHO,
-    CONFIG_COMPLETE
-} config_state_t;
-
 uart_instance_t uart0;
 struct circbuf buf;
 
 static config_state_t current_config_state = CONFIG_IDLE;
 static bool config_in_progress = false;
 static bool sdo_error_received = false;
-
-#define TO_Q14_1(x) ((int16_t)((x) * 100.0))
-
-void send_sat_pos(uint32_t index, uint32_t subindex, float sat_pos) {
-    int16_t sat0_x = TO_Q14_1(sat_pos);
-    uint8_t data[4];
-    data[0] = sat0_x & 0xFF;
-    data[1] = (sat0_x >> 8) & 0xFF;
-    canopen_send_sdo_write(NODE_ID, 2, index, subindex, (uint8_t *)data);
-}
-
-void send_next_sdo_config(void) {
-
-    uint8_t data[4];
-    switch (current_config_state) {
-        case CONFIG_FREQ:
-            data[0] = config.freq & 0xFF;
-            data[1] = (config.freq >> 8) & 0xFF;
-            canopen_send_sdo_write(NODE_ID, 2, INDEX_FREQ, 0x0, (uint8_t *)data);
-
-#if DEBUG_PRINT
-            printf("Sending FREQ: %d\n", config.freq);
-#endif
-            break;
-
-        case CONFIG_SAT0_X:
-        	send_sat_pos(INDEX_SAT0, SUBIDX_POS_X, config.satellites[0].x);
-#if DEBUG_PRINT
-            printf("Sending SAT0_X: %.1f\n", config.satellites[0].x);
-#endif
-            break;
-
-        case CONFIG_SAT0_Y:
-        	send_sat_pos(INDEX_SAT0, SUBIDX_POS_Y, config.satellites[0].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT0_Y: %.1f\n", config.satellites[0].y);
-#endif
-            break;
-
-        case CONFIG_SAT0_TRIG:
-        	send_sat_pos(INDEX_SAT0, SUBIDX_TRIGGER, config.satellites[0].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT0_TRIG: %d\n", config.satellites[0].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT0_ECHO:
-        	send_sat_pos(INDEX_SAT0, SUBIDX_ECHO, config.satellites[0].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT0_ECHO: %d\n", config.satellites[0].echo);
-#endif
-            break;
-
-        // Répéter pour SAT1
-        case CONFIG_SAT1_X:
-        	send_sat_pos(INDEX_SAT1, SUBIDX_POS_X, config.satellites[1].x);
-
-#if DEBUG_PRINT
-            printf("Sending SAT1_X: %.1f\n", config.satellites[1].x);
-#endif
-            break;
-
-        case CONFIG_SAT1_Y:
-        	send_sat_pos(INDEX_SAT1, SUBIDX_POS_Y, config.satellites[1].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT1_Y: %.1f\n", config.satellites[1].y);
-#endif
-            break;
-
-        case CONFIG_SAT1_TRIG:
-        	send_sat_pos(INDEX_SAT1, SUBIDX_TRIGGER, config.satellites[1].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT1_TRIG: %d\n", config.satellites[1].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT1_ECHO:
-        	send_sat_pos(INDEX_SAT1, SUBIDX_ECHO, config.satellites[1].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT1_ECHO: %d\n", config.satellites[1].echo);
-#endif
-            break;
-
-        // Répéter pour SAT2
-        case CONFIG_SAT2_X:
-        	send_sat_pos(INDEX_SAT2, SUBIDX_POS_X, config.satellites[2].x);
-
-#if DEBUG_PRINT
-            printf("Sending SAT2_X: %.1f\n", config.satellites[2].x);
-#endif
-            break;
-
-        case CONFIG_SAT2_Y:
-        	send_sat_pos(INDEX_SAT2, SUBIDX_POS_Y, config.satellites[2].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT2_Y: %.1f\n", config.satellites[2].y);
-#endif
-            break;
-
-        case CONFIG_SAT2_TRIG:
-        	send_sat_pos(INDEX_SAT2, SUBIDX_TRIGGER, config.satellites[2].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT2_TRIG: %d\n", config.satellites[2].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT2_ECHO:
-        	send_sat_pos(INDEX_SAT2, SUBIDX_ECHO, config.satellites[2].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT2_ECHO: %d\n", config.satellites[2].echo);
-#endif
-            break;
-
-        // Répéter pour SAT3
-        case CONFIG_SAT3_X:
-        	send_sat_pos(INDEX_SAT3, SUBIDX_POS_X, config.satellites[3].x);
-
-#if DEBUG_PRINT
-            printf("Sending SAT3_X: %.1f\n", config.satellites[3].x);
-#endif
-            break;
-
-        case CONFIG_SAT3_Y:
-        	send_sat_pos(INDEX_SAT3, SUBIDX_POS_Y, config.satellites[3].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT3_Y: %.1f\n", config.satellites[3].y);
-#endif
-            break;
-
-        case CONFIG_SAT3_TRIG:
-        	send_sat_pos(INDEX_SAT3, SUBIDX_TRIGGER, config.satellites[3].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT3_TRIG: %d\n", config.satellites[3].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT3_ECHO:
-        	send_sat_pos(INDEX_SAT3, SUBIDX_ECHO, config.satellites[3].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT3_ECHO: %d\n", config.satellites[3].echo);
-#endif
-            break;
-
-        // Répéter pour SAT4
-        case CONFIG_SAT4_X:
-        	send_sat_pos(INDEX_SAT4, SUBIDX_POS_X, config.satellites[4].x);
-
-#if DEBUG_PRINT
-            printf("Sending SAT4_X: %.1f\n", config.satellites[4].x);
-#endif
-            break;
-
-        case CONFIG_SAT4_Y:
-        	send_sat_pos(INDEX_SAT4, SUBIDX_POS_Y, config.satellites[4].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT4_Y: %.1f\n", config.satellites[4].y);
-#endif
-            break;
-
-        case CONFIG_SAT4_TRIG:
-        	send_sat_pos(INDEX_SAT4, SUBIDX_TRIGGER, config.satellites[4].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT4_TRIG: %d\n", config.satellites[4].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT4_ECHO:
-        	send_sat_pos(INDEX_SAT4, SUBIDX_ECHO, config.satellites[4].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT4_ECHO: %d\n", config.satellites[4].echo);
-#endif
-            break;
-
-        // Répéter pour SAT5
-        case CONFIG_SAT5_X:
-        	send_sat_pos(INDEX_SAT5, SUBIDX_POS_X, config.satellites[5].x);
-
-#if DEBUG_PRINT
-            printf("Sending SAT5_X: %.1f\n", config.satellites[5].x);
-#endif
-            break;
-
-        case CONFIG_SAT5_Y:
-        	send_sat_pos(INDEX_SAT5, SUBIDX_POS_Y, config.satellites[5].y);
-
-#if DEBUG_PRINT
-            printf("Sending SAT5_Y: %.1f\n", config.satellites[5].y);
-#endif
-            break;
-
-        case CONFIG_SAT5_TRIG:
-        	send_sat_pos(INDEX_SAT5, SUBIDX_TRIGGER, config.satellites[5].trigger);
-
-#if DEBUG_PRINT
-            printf("Sending SAT5_TRIG: %d\n", config.satellites[5].trigger);
-#endif
-            break;
-
-        case CONFIG_SAT5_ECHO:
-        	send_sat_pos(INDEX_SAT5, SUBIDX_ECHO, config.satellites[5].echo);
-
-#if DEBUG_PRINT
-            printf("Sending SAT5_ECHO: %d\n", config.satellites[5].echo);
-#endif
-            break;
-
-        case CONFIG_COMPLETE:
-
-#if DEBUG_PRINT
-            printf("Configuration complete! Switching to OPERATIONAL\n");
-#endif
-            canopen_send_NMT(CODE_FUNC_NMT_ENTER_OP, NODE_ID);
-            break;
-
-        default:
-            break;
-    }
-}
 
 void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
 
@@ -337,7 +79,7 @@ void can_receive_hb(uint32_t flag, void *data, uint32_t data_len) {
         config_in_progress = true;
         current_config_state = CONFIG_FREQ;
         sdo_error_received = false;
-        send_next_sdo_config();
+        send_next_sdo_config(config, current_config_state);
     }
 
     // Reset des flags si on revient en PRE-OP depuis un autre état
@@ -366,7 +108,7 @@ void can_receive_sdo(uint32_t flag, void *data, uint32_t data_len) {
         // Passer à l'étape suivante
         if (current_config_state < CONFIG_COMPLETE) {
             current_config_state++;
-            send_next_sdo_config();
+            send_next_sdo_config(config, current_config_state);
         }
     }
     else if (can_received_msg.data[0] == SDO_ABORD_COMMAND) { // SDO error
