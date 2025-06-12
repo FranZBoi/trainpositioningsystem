@@ -6,7 +6,7 @@ author:
 title: "Train Positioning System (TPS)"
 autoSectionLabels: true
 autoEqnLabels: true
-eqnPrefix: 
+eqnPrefix:
   - "éq."
   - "éqs."
 chapters: true
@@ -190,11 +190,67 @@ Chaque capteur à ultrasons est relié au microcontrôleur. Cela permet au micro
 
 ---
 
+## Système et Implémentation
+
+### Master
+
+Le master, situé au sol, joue un rôle central dans la gestion de la communication et du contrôle du système. Il utilise le CANopen pour gérer le slave (le microcontrôleur LPC1769) ainsi que les ports CAN de la myLab2.
+
+Le master :
+- Configure le slave pour la gestion des paramètres nécessaires au fonctionnement du système.
+- Reçoit les données calculées par le slave. Ces données, basées sur les distances mesurées par les capteurs, sont envoyées en utilisant les PDOs (Process Data Objects).
+- Gère la CS3 en envoyant des messages CAN, en dehors du protocole CANopen, le tout via une GUI.
+
+Une fois que le master reçoit les positions calculées par le slave, il transmet ces données vers l'ordinateur via UART, afin que l'interface graphique puisse afficher les résultats.
+
+Le GUI du master permet de conigurer de nouvelle postions pour les satellites, de configurer la vitesse du train et l'ouverture et fermeture des 15 aiguallages. En appuyant sur le bouton cela envoie le message can necessaire, donc si cest le mode configurations satellites cest un sdo sion cest un messge can simple pour la cs3.
+
+### Slave
+
+Le slave, basé sur un microcontrôleur **LPC1769**, est responsable du calcul de la position du train à partir des données collectées par les capteurs à ultrasons via une méthode de trilatération.
+
+#### Rôle du slave
+Il fonctionne avec un dictionnaire d'objets **CANopen** pour configurer dynamiquement les paramètres de fonctionnement.
+
+##### Fonctionnement du dictionnaire d'objets (Object Dictionary)
+
+Le slave utilise un dictionnaire d'objets structuré pour gérer les configurations des satellites (capteurs à ultrasons) et autres paramètres nécessaires au bon fonctionnement du système. Voici le dictionnaire d'objets du slave :
+
+![](obj_dict.png)
+
+Chaque satellite (capteur à ultrasons) possède des informations de configuration comme sa position et les broches GPIO associées pour le déclenchement et la réception des signaux. Ces données sont envoyées au master par le biais de **SDOs** (Service Data Objects) lors de la phase de configuration.
+
+#### Processus de Configuration et Communication avec le Master
+1. **Heartbeat** : Le slave envoie un signal de "heartbeat" pour indiquer son statut (pré-opérationnel ou opérationnel).
+2. **Configuration du Slave** : Lorsqu'un statut "pré-opérationnel" est reçu par le master, ce dernier commence la configuration en envoyant les paramètres du dictionnaire à l'exception du **Node ID**. Une fois la configuration terminée, le slave passe en mode **opérationnel** après avoir reçu une demande NMT (Network Management) du master.
+3. **Mise en Mode Opérationnel** : Une fois en mode opérationnel, il commence à envoyer des **PDOs** à la fréquence spécifiée dans son dictionnaire d'objets. Les **PDOs** contiennent les positions calculées des satellites.
+
+#### Gestion Dynamique des Positions des Satellites
+Le slave possède deux tableaux :
+- Un tableau pour **la configuration des broches GPIO**
+- Un tableau pour **les positions des satellites**
+
+Le premier tableau est copier une seul fois lorsque la configuration est termine puisque  dans aucun cas le master peut communiquer un changement sur ces parametres.
+Tant dis que le second tableua est modifie à chaque envoie de nouvelle position puisuque le gui du master permet de chnger les postions des satellites et denvoyer un sdo
+Lorsqu'une nouvelle position est reçue pour un satellite donné, cette position est intégrée à la fois dans le dictionnaire d'objets et dans le tableau de positions, sans avoir besoin de relire le dictionnaire complet. Cela permet d’optimiser l’accès aux données et d'éviter des accès répétitifs au dictionnaire.
+
+Ainsi, à chaque fois qu’un **PDO** est envoyé, le slave travaille avec les informations actuelles des positions des satellites. Les données de position sont envoyées à la fréquence définie dans le dictionnaire, et le master les reçoit pour les afficher sur le PC.
 
 
-## Calibration
+### PC
 
-Un fois que tout est en place, 
+L'ordinateur joue un rôle de réception des données et d'affichage. Une fois que le master envoie les données de position, elles sont envoyées à l'ordinateur via UART. Le programme Python sur le PC reçoit ces données et les affiche sous forme de trajectoires graphiques.
+
+Le PC :
+- Reçoit les données de position du master via UART.
+- Affiche les données graphiquement, en traçant les trajets du train en temps réel à l'aide de Python et de Matplotlib.
+- Permet à l'utilisateur de visualiser la position du train et d'analyser son déplacement sur la maquette.
+
+### Communication entre les composants
+
+- **Master <-> Slave** : La communication se fait via CANopen, où le master configure le slave via SDO et reçoit les données calculées via PDO.
+- **Master <-> PC** : La communication se fait via UART, permettant de transmettre les positions calculées pour affichage sur l'interface graphique du PC.
+
 
 ---
 
