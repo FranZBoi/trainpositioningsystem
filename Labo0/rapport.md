@@ -152,57 +152,165 @@ $$
 
 ---
 
-## Structure et Fonctionnement du Système
+## Système CANopen
 
-### Master
+### Architecture générale
 
-Le **master**, situé au sol, est au cœur de l’architecture du système. Il gère la communication et le contrôle des différents composants du système. Son rôle principal est de configurer le **slave**, de recevoir les positions calculées et d’envoyer ces données à un ordinateur pour affichage via **UART**.
+Notre système utilise le protocole **CANopen** pour assurer la communication entre le **master** et le **slave**. Cette architecture permet une configuration dynamique du système de positionnement tout en maintenant des performances temps réel pour l'envoi des données de position.
 
-#### Rôle du Master
+Le **master** agit comme configurateur et collecteur de données, tandis que le **slave** est conçu pour être générique et autonome, ne dépendant que de sa configuration reçue via CANopen.
 
-1. **Configuration du Slave** :
-   - Le master initialise la configuration du slave (fréquence d'envoi des données, configuration des satellites, etc.) via des **SDOs**.
-   - Il envoie les paramètres relatifs aux satellites et aux distances via des messages **CANopen**.
+### Concept de Slave Générique
 
-2. **Communication avec le Slave** :
-   - La communication avec le slave se fait principalement via des **PDOs** (Process Data Objects) pour l'échange de données en temps réel. Le master reçoit les données de position calculées du train.
+Le **slave** a été conçu selon une approche générique, ce qui signifie qu'au démarrage, il possède un **dictionnaire d'objets vide** mais avec une **structure pré-définie**. Cette structure comprend :
+- Les **index et sub-index** de tous les objets possibles
+- Les **types de données** et **tailles** de chaque objet  
+- Les **droits d'accès** (lecture/écriture)
+- Les **valeurs par défaut**
 
-3. **Gestion de la Configuration de la Maquette** :
-   - Le master dispose d'une interface graphique pour configurer dynamiquement les positions des satellites, la vitesse du train, et la gestion des aiguillages.
+Cette approche permet au slave d'être totalement indépendant et réutilisable pour différentes configurations de maquettes.
 
-4. **Envoi des Données à l'Ordinateur** :
-   - Les positions calculées par le slave sont envoyées au PC via **UART** pour affichage graphique.
+### Dictionnaire d'Objets (Object Dictionary)
 
-#### Fonctionnement du GUI :
-Le GUI permet à l'utilisateur de configurer dynamiquement :
-- Les positions des satellites.
-- La vitesse du train.
-- La gestion des aiguillages (CS3).
+Le dictionnaire d'objets définit tous les paramètres configurables du système :
 
-Des commandes sont envoyées via **CANopen** pour mettre à jour les configurations sur le slave.
+![](obj_dict.png)
 
----
+### Optimisation des Données
 
-### Slave
+Pour optimiser les performances temps réel, le slave utilise deux structures de données distinctes :
 
-Le **slave** est responsable de la trilatération et de l'envoi des données de position via **CANopen**. Il est situé sur un microcontrôleur **LPC1769**.
+#### 1. Structure des Capteurs RCWL
+```c
+typedef struct {
+    uint32_t echo_pin;
+    uint32_t trigger_pin;
+    uint32_t echo_start;
+    uint32_t echo_end;
+    uint32_t echo_duration;
+} rcwl_instance;
+```
 
-#### Rôle du Slave
-- Effectue la trilatération des distances mesurées par les capteurs.
-- Gère la communication avec le master via **CANopen** pour l'envoi des positions calculées via **PDOs** et la réception des commandes de configuration via **SDOs**.
+#### 2. Cache des Positions des Satellites
+Lorsque le slave reçoit un SDO contenant les coordonnées d'un satellite (index 0x2100-0x21XX, sub-index 0x01 ou 0x02), il stocke automatiquement ces valeurs dans un **tableau de positions en cache**. Cette approche évite de relire le dictionnaire d'objets à chaque calcul de trilatération, ce qui améliore significativement les performances.
 
-#### Gestion du Dictionnaire d'Objets (Object Dictionary)
-Le **dictionnaire d'objets** du slave est une structure qui gère les paramètres échangés entre le master et le slave. Il inclut :
-- **Node ID** : Identifiant unique du nœud.
-- **Fréquence d'envoi des mesures**.
-- **Positions des Satellites** : Coordonnées des capteurs, modifiables dynamiquement.
-- **GPIO Configuration** : Broches utilisées pour la gestion des signaux.
+### Séquence de Communication
 
-#### Processus de Configuration et Communication avec le Master
+#### 1. Phase d'Initialisation
 
-1. **Heartbeat** : Le slave envoie un signal pour indiquer sa disponibilité.
-2. **Configuration Initiale** : Le master configure le slave via des **SDOs**.
-3. **Mode Opérationnel** : Après configuration, le slave envoie des **PDOs** avec les données de position à la fréquence définie.
-4. **Mise à jour dynamique des positions des satellites** : Le slave met à jour ses positions de manière dynamique via des **SDOs**.
+```Cepedantensiute pour la partie python
+Slave (démarrage) → Heartbeat [PRE-OPERATIONAL]
+Master ← Heartbeat
+Master → SDO (Configuration fréquence)
+Master → SDO (Configuration positions satellites)
+Master → SDO (Configuration GPIO pins)
+Master → NMT (START)
+Slave → Heartbeat [OPERATIONAL]
+```
 
----
+#### 2. Phase Opérationnelle
+
+```
+Slave → PDO (Position calculée) [à la fréquence configurée]
+Master → UART PC (Transmission des données)
+```
+
+#### 3. Reconfiguration Dynamique
+
+```
+Master → SDO (Nouvelles positions satellites)
+Slave → Mise à jour cache positions
+Slave → PDO (Nouvelles positions calculées)
+```
+
+### Gestion des États
+
+Le système utilise les **messages Heartbeat** pour gérer les états du slave :
+
+- **PRE-OPERATIONAL** : Le slave est prêt à recevoir la configuration
+- **OPERATIONAL** : Le slave envoie les données de position via PDO
+
+**Avantage de cette approche** : Si le master est déconnecté puis reconnecté, et que le slave envoie un Heartbeat avec l'état OPERATIONAL, le master sait que la configuration est déjà effectuée et peut directement passer en mode réception des données.
+
+### Communication avec la CS3
+
+En parallèle de la communication CANopen avec le slave, le master gère également la **centrale CS3** de la maquette de train via des **messages CAN classiques** (non CANopen). Cette communication permet de :
+
+- Contrôler la **vitesse du train**
+- Gérer les **aiguillages**
+- Démarrer/arrêter le train
+
+Le master peut également envoyer des **SDO** pour modifier dynamiquement la position des trains, permettant une reconfiguration en temps réel du système.
+
+### Interface Utilisateur et Transmission PC
+
+Le **GUI du master** permet de :
+- Configurer les positions des satellites
+- Modifier la vitesse du train
+- Gérer les aiguillages via la CS3
+- Visualiser l'état du système
+
+Toutes les données de position reçues via **PDO** sont transmises au PC via **UART**, où un programme Python se charge de la visualisation graphique en temps réel.
+
+## Programme de Visualisation Python
+
+### Architecture du Programme
+
+Le programme Python développé permet la **visualisation en temps réel** des positions calculées par le système TPS. Il reçoit les données via **UART** et les affiche graphiquement sur une interface interactive.
+
+### Fonctionnalités Principales
+
+#### 1. Réception des Données UART
+Le programme lit les données binaires transmises par le master selon le format suivant :
+```python
+struct_format = "<hhh"  # 3 entiers 16 bits signés (little-endian)
+# x_raw, y_raw, status
+```
+
+Les coordonnées reçues sont converties en centimètres :
+```python
+x_f = x_raw / 100.0
+y_f = y_raw / 100.0
+```
+
+#### 2. Interface Graphique Interactive
+
+L'interface utilise **Matplotlib** avec les fonctionnalités suivantes :
+
+- **Affichage en temps réel** des positions du train
+- **Image de fond** : Photo de la maquette de train (`train-map.png`) pour visualiser la position réelle du train sur le circuit
+- **Points bleus** : Toutes les positions calculées
+- **Point orange** : Position actuelle du train (mise en surbrillance)
+- **Ligne rouge** : Trajectoire du train (mode optionnel)
+
+#### 3. Contrôles Utilisateur
+
+- **Bouton "Link Previous Point"** : Active/désactive le tracé de la trajectoire entre les points
+- **Bouton "Clear Points"** : Efface tous les points affichés
+- **Informations en temps réel** :
+  - Heure actuelle
+  - Dernière réception UART
+  - Statut du système (FOUND/LOST)
+
+#### 4. Mode Test
+
+Le programme inclut un **mode test** qui génère des points aléatoires pour valider l'interface sans connexion UART :
+```bash
+python tps_display.py --test
+```
+
+### Gestion des États
+
+Le système gère différents états transmis par le master :
+- **Status 0** : Position trouvée (FOUND) - Le point est affiché
+- **Status 1** : Position perdue (LOST) - Le point n'est pas affiché
+
+### Utilisation
+
+```bash
+# Mode normal avec port série
+python tps_display.py /dev/ttyUSB0
+
+# Mode test
+python tps_display.py --test
+```
