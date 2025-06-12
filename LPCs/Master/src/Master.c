@@ -13,6 +13,8 @@
 
 #include "gui.h"
 
+#define DEBUG_PRINT 0
+
 #define TRAIN_UID 72
 
 #define NODE_ID 0x42
@@ -20,6 +22,7 @@
 typedef struct {
 	int16_t x;
 	int16_t y;
+	uint8_t status;
 } point_can_t;
 
 uart_instance_t uart0;
@@ -31,7 +34,9 @@ void can_receive_pdo(uint32_t flag, void *data, uint32_t data_len) {
 
 	point_can_t point = *(point_can_t *)msg.data;
 
-	printf("Point with %d %d\n", point.x/100, point.y/100);
+#if DEBUG_PRINT
+	printf("Point with %d %d (Status: %d)\n", point.x/100, point.y/100, point.status);
+#endif
 
 	circbuf_put_array(&buf, (uint8_t *)&point, sizeof(point_can_t));
 

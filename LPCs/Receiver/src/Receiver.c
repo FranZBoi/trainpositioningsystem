@@ -8,20 +8,30 @@
 #include "RCWL.h"
 #include "canopen.h"
 #include "callback.h"
+#include "fifo.h"
+
+#define DEBUG_PRINT 0
 
 #define SAT_QUANTITY 6 // Nombre de satellites dans la constellation
 
 #define SPEED_OF_SOUND 0.0343 // en cm/us
 
-#define REFRESH_HZ 2
+#define REFRESH_HZ 10
 #define HEARBEAT_PERIOD_HZ 1
 
 #define TO_Q14_1(x) ((int16_t)((x) * 100.0)) // Add pos in dictionnary
 #define FROM_Q14_1(x_q14) (((double)(x_q14)) / 100.0) // Get pos from dictionnary
 
+#define POINT_STATUS_FOUND 0
+#define POINT_STATUS_LOST 1
+
+#define MAX_X 150
+#define MAX_Y 314
+
 typedef struct {
 	int16_t x;
 	int16_t y;
+	uint8_t status;
 } point_can_t;
 
 // Local copy of obj dict
@@ -30,6 +40,8 @@ Point sat_positions[SAT_QUANTITY];
 
 od_tab_t object_dictionary = {.current_size = 0};
 canopen_state_t heartbeat_state = STATE_OPERATIONAL;
+
+FifoBuffer fifo;
 
 typedef struct {
     uint8_t node_id;
@@ -94,6 +106,8 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 		printf("\n");
 	}
 */
+	point_can_t can_point = {.x = 0, .y = 0, .status = POINT_STATUS_LOST};
+
 	if (valid_count >= 3) {
 
 		float distances[SAT_QUANTITY];
@@ -127,41 +141,59 @@ void can_send_pdo(uint32_t flag, void *data, uint32_t data_len) {
 					   distances[valid_indices[1]],
 					   distances[valid_indices[2]], &T);
 
-		point_can_t can_point;
-		can_point.x = (int16_t)T.x * 100;
-		can_point.y = (int16_t)T.y * 100;
+		if (T.x > 0 && T.x <= MAX_X && T.y > 0 && T.y < MAX_Y) {
 
-		printf("====== Valeurs ======\n");
-		printf("RAW   ::");
-		for (int i = 0; i < SAT_QUANTITY; i++) {
-			if (status[i]) {
-				printf(" SAT%d: %d |", i + 1, satellites[i]->echo_duration);
+			fifo_add(&fifo, T);
+
+			if (fifo.is_full) {
+
+				Point median_point = fifo_median(&fifo);
+
+				can_point.x = (int16_t)median_point.x * 100;
+				can_point.y = (int16_t)median_point.y * 100;
+				can_point.status = POINT_STATUS_FOUND;
+
+#if DEBUG_PRINT
+				printf("====== Valeurs ======\n");
+				printf("RAW   ::");
+				for (int i = 0; i < SAT_QUANTITY; i++) {
+					if (status[i]) {
+						printf(" SAT%d: %d |", i + 1, satellites[i]->echo_duration);
+					} else {
+						printf(" SAT%d: TIMEOUT |", i + 1);
+					}
+				}
+				printf("\n");
+
+				printf("Dist  ::");
+				for (int i = 0; i < SAT_QUANTITY; i++) {
+					if (distances[i] >= 0) {
+						printf(" SAT%d: %0.2f |", i + 1, distances[i]);
+					} else {
+						printf(" SAT%d: --- |", i + 1);
+					}
+				}
+				printf("\n");
+
+				printf("Satellites used: SAT%d, SAT%d, SAT%d\n",
+					   valid_indices[0] + 1, valid_indices[1] + 1, valid_indices[2] + 1);
+
+				printf("Position TDOA: (%.2f, %.2f) cm\n", can_point.x / 100.0f, can_point.y / 100.0f);
+				printf("================================\n");
+#endif
 			} else {
-				printf(" SAT%d: TIMEOUT |", i + 1);
+#if DEBUG_PRINT
+				printf("FIFO is not full (%d/%d)\n", fifo.count, FIFO_SIZE);
+#endif
 			}
 		}
-		printf("\n");
-
-		printf("Dist  ::");
-		for (int i = 0; i < SAT_QUANTITY; i++) {
-			if (distances[i] >= 0) {
-				printf(" SAT%d: %0.2f |", i + 1, distances[i]);
-			} else {
-				printf(" SAT%d: --- |", i + 1);
-			}
-		}
-		printf("\n");
-
-		printf("Satellites used: SAT%d, SAT%d, SAT%d\n",
-			   valid_indices[0] + 1, valid_indices[1] + 1, valid_indices[2] + 1);
-
-		printf("Position TDOA: (%.2f, %.2f) cm\n", can_point.x / 100.0f, can_point.y / 100.0f);
-		printf("================================\n");
-
-		canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
 	} else {
+#if DEBUG_PRINT
 		printf("Error: Not enough sats\n");
+#endif
 	}
+
+	canopen_send_pdo(NODE_ID, sizeof(point_can_t), (uint8_t *)&can_point);
 
 	callback_ack(TIMER0_MR0_CALLBACK);
 }
@@ -333,6 +365,8 @@ bool load_sat_config(bool update_pins) {
 int main(void) {
 
     time_init();
+
+    fifo_init(&fifo);
 
     can_config(LPC_CAN2, 250000);
 	canopen_init(LPC_CAN2);
