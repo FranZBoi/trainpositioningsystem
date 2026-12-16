@@ -219,3 +219,9 @@ Temporary Items
 **/**.dSYM
 **/.venv
 docs/train-map.psb
+
+# Binaires compilés
+*.o
+*.dSYM/
+maths/prog
+test_command/packet_maker
